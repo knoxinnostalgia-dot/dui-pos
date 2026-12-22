@@ -1,8 +1,23 @@
 # Dui Area Telegram store
-Deploy this branch using root directory telegram and the Dockerfile, one instance only, with a persistent volume mounted at /data. Set TELEGRAM_BOT_TOKEN (a newly rotated token for @DuiAreaBot) in hosting secrets, never in Git. Start, send /id privately from the owner's Telegram account, then set TELEGRAM_OWNER_ID to that numeric ID and restart. No order acceptance or import occurs until owner ID is set.
 
-Use the POS branch's Export Telegram catalog button in the browser that holds your inventory. This exports product names, photos, SKUs, prices and stock, not sales/customer records. Send the resulting JSON privately to the bot as a document with caption /import from the owner account. It replaces stock, clears baskets, and is blocked while pending orders exist. Review the export and ensure it contains only public product information. The upload limit is 10 MB. Products without supplied photos display a notice; categories are inferred from product names unless shopCategory is provided.
+Open [Dui Area](https://t.me/DuiAreaBot?start=shop) in a private chat and tap Start. Pick English or မြန်မာ. The language button is always available. Product names and SKUs are shown as entered. Admin controls are in English.
 
-Customers use /start, /shop and /basket. The bot checks availability, stores baskets, requests explicit order confirmation, reserves stock and sends a pending-order receipt. The owner receives a notification and reviews /orders, /accept ID or /cancel ID; cancellation restores stock. Payments and delivery are manual and customer IDs are private. This is a separate catalog snapshot, **not** live POS stock sync. Owner must reconcile accepted orders and stock in POS before importing the next snapshot. Test with python -m unittest -v. The bot uses long polling, so do not enable an outgoing webhook for the same token. Upload-Post can still publish independently when properly configured. Do not run more than one instance.
+## Shopping
 
-Offline tests only, live Telegram calls not verified. No API credentials or private inventory are stored in the repository.
+Choose a category, then an item. Buy puts one unit in the basket and returns to the list. Back returns without adding it. To buy another unit, select the item again. Remove clears that SKU from the basket. Only Confirm order reserves stock. Checkout asks for the recipient, phone, address and payment method. Abandoned checkout details expire after 30 minutes and are cleaned up on a five-minute timer. My orders shows only the current buyer’s orders.
+
+## Running the shop
+
+- Under Manage stock, use Add product or Restock existing SKU. Upload a photo under 2 MB or skip it. Use a separate SKU for each size or color. Stock is independent of the POS.
+- The owner can open Manage admins and choose Invite admin. Open the one-use link on the other account within 15 minutes, tap Start, then verify the account ID and approve on the owner account. Invited admins can handle all orders and stock and view customers' details. Only the owner can invite or remove admins, set wallet numbers or replace the catalog. Removing access cannot retract messages already received in Telegram.
+- The owner can enter KBZPay and WavePay receiving phone numbers in Manage stock → Payment settings. Never provide a password, PIN or OTP. Customers see the applicable number after acceptance. If none is set, arrange payment directly. Wallet settlement and cash on delivery are manual. Check the payment before tapping Confirm payment received. No payment API is connected.
+- All admins receive new order cards. Use Accept or Reject. Reject restores reserved stock. After accepting, confirm delivery fees with the customer and use Out for delivery, then Delivered. Telegram profile links depend on privacy settings. Use the phone number supplied at checkout if needed. Orders lists active orders and links to history. Check there if a notification is missed.
+- Confirmed orders and contact details remain in SQLite for order history. Keep the hosting account and admin chats private. Never send confidential customer data to the public repository.
+
+## Catalog replacement
+
+Use Export Telegram catalog on this branch of Dui POS in the browser that holds the inventory. Reconcile accepted orders in POS before exporting. The owner can use Manage stock → Import POS catalog or send the JSON document with caption /import. **Import replaces all stock and clears all baskets.** Resolve pending orders first. Limit 10 MB, 1–500 products. Categories are inferred unless shopCategory is specified.
+
+## Deployment
+
+Deploy the telegram directory with its Dockerfile. Use a single polling instance with a persistent /data mount. Set TELEGRAM_BOT_TOKEN and TELEGRAM_OWNER_ID privately in Railway. Get the owner ID with /id. Disable competing polling processes and webhooks for this token. Keep DUI_RESET_LEGACY disabled during routine deployments. It was a one-time migration switch for the initial test catalog only. Run python -m unittest -v in this directory for offline tests.
