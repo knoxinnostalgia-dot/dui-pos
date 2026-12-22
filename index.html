@@ -1,0 +1,1347 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202820">
+  <meta name="description" content="Inventory and sales management for a clothing and daily essentials store.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23202820'/%3E%3Ctext x='20' y='28' text-anchor='middle' font-family='Georgia,serif' font-size='25' font-weight='bold' fill='%23c9a977'%3ED%3C/text%3E%3C/svg%3E">
+  <title>Dui | Point of Sale</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #202820;
+      --muted: #788078;
+      --line: #e8ebe5;
+      --paper: #fff;
+      --canvas: #f6f7f4;
+      --green: #2e6448;
+      --green-dark: #214c36;
+      --green-soft: #eaf2ec;
+      --amber: #a76e20;
+      --amber-soft: #fbf2df;
+      --red: #b94a40;
+      --shadow: 0 8px 26px rgba(27, 44, 32, .055);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: var(--canvas); color: var(--ink); }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .app { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { display: flex; flex-direction: column; padding: 27px 16px 18px; background: #fff; border-right: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 9px; margin-bottom: 38px; }
+    .brand-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; color: #fff; background: var(--green); font-size: 19px; font-weight: 700; }
+    .brand-name { font-family: Georgia, serif; font-size: 17px; font-weight: 700; letter-spacing: -.3px; }
+    .brand-sub { margin-top: 2px; color: var(--muted); font-size: 10px; letter-spacing: 1.4px; text-transform: uppercase; }
+    .nav-label { padding: 0 11px; margin: 0 0 9px; color: #a0a69e; font-size: 10px; font-weight: 700; letter-spacing: 1.3px; text-transform: uppercase; }
+    .nav { display: grid; gap: 5px; }
+    .nav-item { display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 0 12px; border: 0; border-radius: 9px; color: #747d74; background: transparent; text-align: left; font-size: 13px; }
+    .nav-item.active { color: var(--green-dark); background: var(--green-soft); font-weight: 650; }
+    .nav-icon { display: inline-grid; place-items: center; width: 19px; font-size: 16px; }
+    .nav-count { margin-left: auto; padding: 2px 7px; border-radius: 20px; color: var(--amber); background: var(--amber-soft); font-size: 10px; }
+    .sidebar-bottom { margin-top: auto; padding: 15px 11px 0; border-top: 1px solid var(--line); }
+    .store-chip { display: flex; align-items: center; gap: 10px; }
+    .store-avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--green); background: #edf2e8; font-size: 12px; font-weight: 700; }
+    .store-name { font-size: 12px; font-weight: 650; }
+    .store-role { margin-top: 3px; color: var(--muted); font-size: 10px; }
+    main { min-width: 0; padding: 27px clamp(18px, 3vw, 42px) 36px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 28px; }
+    .eyebrow { color: var(--muted); font-size: 11px; }
+    h1 { margin: 5px 0 0; font-family: Georgia, serif; font-size: clamp(24px, 3vw, 31px); font-weight: 500; letter-spacing: -.7px; }
+    .top-actions { display: flex; align-items: center; gap: 11px; }
+    .date-pill { padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px; color: #687167; background: #fff; font-size: 11px; }
+    .primary-btn, .secondary-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 0 13px; border: 1px solid transparent; border-radius: 8px; font-size: 12px; font-weight: 650; transition: .15s ease; }
+    .primary-btn { color: #fff; background: var(--green); }
+    .primary-btn:hover { background: var(--green-dark); }
+    .secondary-btn { color: var(--ink); border-color: var(--line); background: #fff; }
+    .secondary-btn:hover { background: #f8faf7; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .stat-card { min-width: 0; padding: 17px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); box-shadow: 0 2px 7px rgba(27, 44, 32, .02); }
+    .stat-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; }
+    .stat-icon { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 8px; color: var(--green); background: var(--green-soft); font-size: 14px; }
+    .stat-card.alert .stat-icon { color: var(--amber); background: var(--amber-soft); }
+    .stat-value { margin-top: 12px; font-family: Georgia, serif; font-size: 26px; letter-spacing: -.5px; }
+    .stat-note { margin-top: 4px; color: #969d95; font-size: 10px; }
+    .product-icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.5; }
+    .product-thumb { color: #65796a; }
+    .product-thumb img { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+    .product-photo-field { display: flex; align-items: center; gap: 12px; }
+    .photo-preview { display: grid; flex: 0 0 64px; place-items: center; width: 64px; height: 64px; overflow: hidden; border: 1px solid var(--line); border-radius: 9px; color: var(--muted); background: #f5f6f3; font-size: 9px; text-align: center; }
+    .photo-preview img { width: 100%; height: 100%; object-fit: cover; }
+    .photo-controls { display: flex; flex-wrap: wrap; gap: 7px; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 320px; align-items: start; gap: 17px; }
+    .panel { min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); box-shadow: var(--shadow); }
+    .inventory-panel { overflow: hidden; }
+    .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 17px 18px 13px; }
+    h2 { margin: 0; font-family: Georgia, serif; font-size: 18px; font-weight: 500; }
+    .heading-note { margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .filters { display: flex; align-items: center; gap: 9px; padding: 0 18px 14px; }
+    .search-wrap { position: relative; flex: 1; min-width: 125px; }
+    .search-icon { position: absolute; top: 50%; left: 10px; color: #8e978e; transform: translateY(-50%); font-size: 13px; }
+    .search-input, .filter-select { height: 35px; border: 1px solid var(--line); border-radius: 7px; outline: none; color: var(--ink); background: #fff; font-size: 11px; }
+    .search-input { width: 100%; padding: 0 10px 0 30px; }
+    .filter-select { padding: 0 25px 0 9px; }
+    .search-input:focus, .filter-select:focus, .field:focus { border-color: #9ab6a2; box-shadow: 0 0 0 3px rgba(46, 100, 72, .08); }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    thead { background: #fafbf9; }
+    th { padding: 10px 13px; color: #899188; font-size: 9px; font-weight: 700; letter-spacing: .75px; text-transform: uppercase; white-space: nowrap; }
+    th:first-child, td:first-child { padding-left: 18px; }
+    td { padding: 12px 13px; border-top: 1px solid #f0f2ed; color: #60695f; font-size: 11px; white-space: nowrap; }
+    .product-cell { display: flex; align-items: center; gap: 10px; min-width: 160px; }
+    .product-thumb { display: grid; flex: 0 0 34px; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: #f2f4ef; font-size: 17px; }
+    .product-name { color: var(--ink); font-size: 11px; font-weight: 650; }
+    .product-sku { margin-top: 3px; color: #a1a79f; font-size: 9px; }
+    .category-tag { display: inline-block; padding: 4px 7px; border-radius: 5px; background: #f5f6f3; color: #747d73; font-size: 9px; }
+    .stock-badge { display: inline-flex; align-items: center; gap: 5px; }
+    .stock-dot { width: 6px; height: 6px; border-radius: 50%; background: #5d9b6b; }
+    .stock-badge.low .stock-dot { background: #d29a3d; }
+    .stock-badge.out .stock-dot { background: #c85c50; }
+    .stock-badge.low { color: var(--amber); }
+    .stock-badge.out { color: var(--red); }
+    .price { color: var(--ink); font-weight: 650; }
+    .table-actions { display: flex; gap: 5px; }
+    .icon-button { display: grid; place-items: center; width: 27px; height: 27px; border: 1px solid var(--line); border-radius: 6px; color: #687167; background: white; font-size: 12px; }
+    .icon-button:hover { color: var(--green); border-color: #c4d5c8; }
+    .empty-state { padding: 28px 18px; color: var(--muted); text-align: center; font-size: 12px; }
+    .table-footer { display: flex; justify-content: space-between; padding: 11px 18px; border-top: 1px solid #f0f2ed; color: #969d95; font-size: 10px; }
+    .empty-add { padding: 0; border: 0; color: var(--green); background: transparent; font-size: inherit; text-decoration: underline; text-underline-offset: 2px; }
+    .site-footer { display: flex; justify-content: space-between; gap: 16px; margin-left: 232px; padding: 14px clamp(18px, 3vw, 42px); color: #899188; font-size: 10px; }
+    .site-footer a { margin-left: 16px; color: #687167; text-decoration: none; }
+    .site-footer a:hover { color: var(--green); text-decoration: underline; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .page-intro { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin: 0 0 17px; }
+    .page-intro h2 { font-size: 23px; }
+    .page-intro p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+    .overview-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(240px, .8fr); gap: 16px; }
+    .overview-panel { overflow: hidden; }
+    .quick-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 0 18px 18px; }
+    .quick-link { display: flex; align-items: center; gap: 10px; min-height: 62px; padding: 10px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: white; text-align: left; }
+    .quick-link:hover { border-color: #b6cbbb; background: #f9fbf8; }
+    .quick-link strong { display: block; font-size: 11px; }
+    .quick-link small { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; }
+    .quick-symbol { display: grid; flex: 0 0 31px; place-items: center; width: 31px; height: 31px; border-radius: 8px; color: var(--green); background: var(--green-soft); }
+    .rate-chip { display: flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 8px; color: #647064; background: white; font-size: 10px; }
+    .rate-status { width: 7px; height: 7px; border-radius: 50%; background: #d29a3d; }
+    .rate-status.live { background: #5d9b6b; }
+    .rate-status.fallback { background: #d29a3d; }
+    .dual-price { display: grid; gap: 3px; white-space: nowrap; }
+    .dual-price span:first-child { color: var(--ink); font-weight: 650; }
+    .dual-price span:last-child { color: #899188; font-size: 9px; }
+    .stock-in-button { white-space: nowrap; }
+    .qr-code-image { display: block; width: 176px; height: 176px; margin: 14px auto; image-rendering: pixelated; }
+    .qr-link-text { overflow-wrap: anywhere; color: #77766c; font-size: 10px; line-height: 1.5; text-align: center; }
+    .qr-label-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 18px; }
+    .qr-label { display: grid; justify-items: center; padding: 12px; border: 1px solid var(--line); background: white; text-align: center; break-inside: avoid; }
+    .qr-label img { width: 120px; height: 120px; image-rendering: pixelated; }
+    .qr-label-name { margin-top: 7px; color: var(--ink); font-size: 11px; font-weight: 650; }
+    .qr-label-sku { margin-top: 3px; color: var(--muted); font-size: 9px; }
+    .scan-area { display: grid; gap: 12px; padding: 18px 20px; }
+    .scan-video-wrap { overflow: hidden; min-height: 190px; border-radius: 4px; background: #202820; }
+    .scan-video { display: block; width: 100%; max-height: 340px; object-fit: cover; }
+    .scan-message { color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .scan-fallback { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 9px; }
+    .qr-dialog-content { padding: 18px 22px; }
+    .qr-dialog-content .qr-label { max-width: 290px; margin: auto; border: 0; }
+    .qr-dialog-content .qr-label img { width: 176px; height: 176px; }
+    .qr-note { margin: 0 20px 16px; padding: 10px 12px; color: #77766c; background: #f7f4ec; font-size: 10px; line-height: 1.55; }
+    .qr-error { display: grid; place-items: center; width: 176px; height: 176px; margin: 14px auto; padding: 14px; color: #8d5145; background: #f8efec; font-size: 11px; text-align: center; }
+    .rate-settings { display: grid; gap: 15px; max-width: 520px; padding: 20px; }
+    .rate-card { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: #fafbf9; }
+    .rate-value { margin-top: 7px; font-family: Georgia, serif; font-size: 22px; }
+    .rate-meta { margin-top: 5px; color: var(--muted); font-size: 10px; }
+    .settings-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; }
+    .notice { padding: 12px; border-radius: 8px; color: #687167; background: #f5f6f3; font-size: 10px; line-height: 1.6; }
+    .sale-tools { display: flex; align-items: center; gap: 8px; }
+    .history-table .dual-price { min-width: 110px; }
+    .stock-form { display: grid; gap: 13px; padding: 18px 20px; }
+    .stock-history { margin-top: 16px; }
+    .cart-panel { position: sticky; top: 16px; overflow: hidden; }
+    .cart-title { display: flex; align-items: center; justify-content: space-between; padding: 17px 17px 13px; border-bottom: 1px solid #f0f2ed; }
+    .cart-title h2 { font-size: 17px; }
+    .cart-count { display: grid; place-items: center; min-width: 23px; height: 23px; padding: 0 6px; border-radius: 20px; color: var(--green); background: var(--green-soft); font-size: 10px; font-weight: 700; }
+    .customer-row { padding: 12px 17px; border-bottom: 1px solid #f0f2ed; }
+    .customer-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 17px; border-bottom: 1px solid #f0f2ed; }
+    .small-label { display: block; margin-bottom: 6px; color: #969d95; font-size: 9px; font-weight: 700; letter-spacing: .7px; text-transform: uppercase; }
+    .customer-input { width: 100%; padding: 8px 9px; border: 1px solid var(--line); border-radius: 7px; outline: none; font-size: 11px; }
+    .cart-items { min-height: 152px; max-height: 290px; overflow-y: auto; padding: 3px 17px 8px; }
+    .cart-empty { display: grid; place-items: center; min-height: 145px; color: #a1a79f; text-align: center; font-size: 11px; }
+    .cart-empty .product-icon { display: block; width: 26px; height: 26px; margin: 0 auto 8px; }
+    .cart-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 11px 0; border-bottom: 1px solid #f0f2ed; }
+    .cart-item-name { overflow: hidden; color: var(--ink); font-size: 11px; font-weight: 650; text-overflow: ellipsis; }
+    .cart-item-price { margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .qty-control { display: flex; align-items: center; gap: 6px; }
+    .qty-button { display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--line); border-radius: 5px; color: #687167; background: white; }
+    .qty-number { min-width: 14px; color: var(--ink); text-align: center; font-size: 10px; }
+    .cart-summary { padding: 12px 17px 17px; border-top: 1px solid #f0f2ed; background: #fcfcfb; }
+    .summary-line { display: flex; justify-content: space-between; margin: 7px 0; color: #7e867c; font-size: 10px; }
+    .summary-line.total { margin-top: 11px; padding-top: 11px; border-top: 1px solid var(--line); color: var(--ink); font-size: 14px; font-weight: 700; }
+    .checkout-btn { width: 100%; margin-top: 11px; min-height: 41px; }
+    .hint { margin-top: 9px; color: #9ba198; text-align: center; font-size: 9px; }
+    .toast { position: fixed; right: 24px; bottom: 24px; z-index: 20; padding: 11px 15px; border-radius: 8px; color: #fff; background: #263d2d; box-shadow: var(--shadow); font-size: 12px; opacity: 0; transform: translateY(8px); pointer-events: none; transition: .2s ease; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    dialog { width: min(440px, calc(100vw - 28px)); padding: 0; border: 0; border-radius: 13px; box-shadow: 0 24px 80px rgba(17, 34, 22, .2); }
+    dialog::backdrop { background: rgba(25, 37, 27, .38); backdrop-filter: blur(2px); }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px; border-bottom: 1px solid var(--line); }
+    .modal-head h2 { font-size: 20px; }
+    .close-button { border: 0; color: #899188; background: none; font-size: 20px; }
+    .product-form { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; padding: 18px 20px; }
+    .form-field.full { grid-column: 1 / -1; }
+    .form-field label { display: block; margin-bottom: 6px; color: #6f786e; font-size: 10px; font-weight: 650; }
+    .field { width: 100%; height: 37px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; outline: none; background: #fff; font-size: 11px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 0 20px 19px; }
+    #receiptDialog { width: min(380px, calc(100vw - 28px)); }
+    .receipt { padding: 24px; color: #303630; font-family: "Courier New", monospace; }
+    .receipt-brand { text-align: center; font-family: Georgia, serif; font-size: 22px; font-weight: 700; }
+    .receipt-sub { margin-top: 5px; color: #687167; text-align: center; font-size: 10px; }
+    .receipt-rule { margin: 16px 0; border: 0; border-top: 1px dashed #bfc6bc; }
+    .receipt-meta { display: flex; justify-content: space-between; gap: 8px; margin: 5px 0; font-size: 10px; }
+    .receipt-lines { margin: 13px 0; }
+    .receipt-line { display: flex; justify-content: space-between; gap: 10px; margin: 7px 0; font-size: 10px; }
+    .receipt-line span:first-child { max-width: 70%; }
+    .receipt-total { font-weight: 700; font-size: 12px; }
+    .receipt-thanks { margin-top: 18px; text-align: center; font-size: 10px; }
+    .receipt-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 0 20px 18px; }
+    @media (max-width: 1100px) {
+      .workspace { grid-template-columns: minmax(0, 1fr) 290px; }
+      .stats { gap: 10px; }
+      .stat-card { padding: 14px; }
+    }
+    @media (max-width: 850px) {
+      .app { grid-template-columns: 66px minmax(0, 1fr); }
+      .sidebar { align-items: center; padding: 20px 8px 14px; }
+      .brand { padding: 0; margin-bottom: 32px; }
+      .brand-copy, .nav-label, .nav-text, .nav-count, .store-info { display: none; }
+      .nav { width: 100%; }
+      .nav-item { justify-content: center; padding: 0; }
+      .nav-icon { font-size: 18px; }
+      .sidebar-bottom { padding: 13px 0 0; }
+      .store-chip { justify-content: center; }
+      .workspace { grid-template-columns: 1fr; }
+      .cart-panel { position: static; }
+      .site-footer { margin-left: 66px; }
+      .overview-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      main { padding: 20px 13px 25px; }
+      .topbar { align-items: flex-start; margin-bottom: 20px; }
+      .top-actions { flex-direction: column-reverse; align-items: flex-end; gap: 7px; }
+      .date-pill { display: none; }
+      .primary-btn { min-height: 35px; padding: 0 10px; font-size: 10px; }
+      .stats { grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+      .stat-card { padding: 12px; }
+      .stat-value { margin-top: 8px; font-size: 23px; }
+      .stat-note { font-size: 9px; }
+      .panel-heading { padding: 15px 13px 12px; }
+      .filters { flex-wrap: wrap; padding: 0 13px 12px; }
+      .search-wrap { flex-basis: 100%; }
+      .filter-select { flex: 1; }
+      th { padding: 9px 10px; }
+      td { padding: 10px; }
+      th:first-child, td:first-child { padding-left: 13px; }
+      .site-footer { flex-direction: column; gap: 8px; margin-left: 66px; padding: 14px; }
+      .site-footer a { margin: 0 14px 0 0; }
+      .quick-links { grid-template-columns: 1fr; }
+      .page-intro { align-items: flex-start; flex-direction: column; }
+      .rate-chip { display: none; }
+      .customer-fields { grid-template-columns: 1fr; }
+    }
+    :root {
+      --ink: #252a24;
+      --muted: #77766c;
+      --line: #e7e1d6;
+      --paper: #fffefa;
+      --canvas: #f3f0e8;
+      --green: #344a3d;
+      --green-dark: #27382f;
+      --green-soft: #edf0e9;
+      --amber: #997445;
+      --amber-soft: #f3ede1;
+      --red: #a64e43;
+      --shadow: 0 8px 26px rgba(37, 39, 31, .045);
+    }
+    body { font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif; letter-spacing: .01em; }
+    .app { grid-template-columns: 248px minmax(0, 1fr); }
+    .sidebar { position: relative; z-index: 1; padding: 31px 17px 20px; border-right: 0; color: #f5f0e6; background: #202820; }
+    .brand { gap: 12px; padding: 0 8px; margin-bottom: 47px; }
+    .brand-mark { width: 39px; height: 39px; border: 1px solid #9a805c; border-radius: 7px; color: #d3b88a; background: transparent; font-family: Georgia, serif; font-size: 22px; font-weight: 500; }
+    .brand-name { color: #f6f2e9; font-size: 18px; font-weight: 500; letter-spacing: .1px; }
+    .brand-sub { color: #a59f91; font-size: 9px; letter-spacing: 1.8px; }
+    .nav-label { padding-left: 12px; margin-bottom: 12px; color: #85877c; font-size: 9px; letter-spacing: 1.8px; }
+    .nav { gap: 4px; }
+    .nav-item { position: relative; min-height: 45px; padding: 0 12px; border-radius: 4px; color: #c1c1b6; font-size: 12px; letter-spacing: .15px; }
+    .nav-item:hover { color: #fffaf0; background: rgba(255, 255, 255, .045); }
+    .nav-item.active { color: #ead9b9; background: #2b352d; font-weight: 550; }
+    .nav-item.active::before { position: absolute; top: 9px; bottom: 9px; left: 0; width: 2px; background: #b89a6b; content: ""; }
+    .nav-icon { color: #b8a27e; font-size: 15px; }
+    .nav-count { padding: 3px 6px; border: 1px solid #675a42; border-radius: 3px; color: #e5c992; background: #353329; font-size: 9px; }
+    .sidebar-bottom { padding: 17px 8px 0; border-top-color: rgba(236, 229, 213, .13); }
+    .store-avatar { border: 1px solid #6f705e; border-radius: 6px; color: #ddc69d; background: #30382f; }
+    .store-name { color: #eee9df; font-size: 11px; font-weight: 550; }
+    .store-role { color: #a29f93; }
+    main { padding: 30px clamp(21px, 3.1vw, 46px) 42px; }
+    .topbar { min-height: 64px; padding-bottom: 20px; margin-bottom: 26px; border-bottom: 1px solid #ded8cc; }
+    .eyebrow { color: #8a806e; font-size: 10px; letter-spacing: .8px; }
+    h1 { margin-top: 6px; color: #242a24; font-family: Georgia, "Times New Roman", serif; font-size: clamp(29px, 3vw, 37px); font-weight: 400; letter-spacing: -.8px; }
+    .top-actions { gap: 9px; }
+    .date-pill, .rate-chip { min-height: 35px; padding: 0 11px; border: 1px solid #e1dbcf; border-radius: 4px; color: #716e63; background: #fbfaf6; font-size: 10px; }
+    .primary-btn, .secondary-btn { min-height: 37px; padding: 0 13px; border-radius: 4px; font-size: 10px; font-weight: 650; letter-spacing: .35px; transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
+    .primary-btn { border-color: #344a3d; color: #f9f6ed; background: #344a3d; }
+    .primary-btn:hover { border-color: #27382f; background: #27382f; }
+    .secondary-btn { border-color: #dcd5c8; color: #484b43; background: #fffefa; }
+    .secondary-btn:hover { border-color: #b8a27e; color: #28362e; background: #f8f5ee; }
+    .stats { gap: 12px; margin-bottom: 20px; }
+    .stat-card { position: relative; min-height: 116px; padding: 16px 17px; border: 1px solid #e6e0d5; border-radius: 5px; background: #fffefa; box-shadow: none; }
+    .stat-card::before { position: absolute; top: 0; left: 16px; width: 27px; height: 2px; background: #b59a6f; content: ""; }
+    .stat-top { color: #777468; font-size: 10px; letter-spacing: .2px; }
+    .stat-icon { width: 27px; height: 27px; border: 1px solid #e6e0d4; border-radius: 4px; color: #8b7654; background: #f7f4ed; font-size: 12px; }
+    .stat-card.alert .stat-icon { border-color: #eadfca; color: #987444; background: #f6f0e5; }
+    .stat-value { margin-top: 14px; color: #262a24; font-family: Georgia, "Times New Roman", serif; font-size: 29px; font-weight: 400; letter-spacing: -.4px; }
+    .stat-note { color: #918c7f; font-size: 9px; }
+    .panel { border: 1px solid #e5dfd4; border-radius: 5px; background: #fffefa; box-shadow: 0 3px 12px rgba(41, 38, 29, .025); }
+    .panel-heading { padding: 17px 18px 14px; }
+    h2 { color: #282d26; font-family: Georgia, "Times New Roman", serif; font-size: 19px; font-weight: 400; letter-spacing: -.1px; }
+    .heading-note, .page-intro p { color: #868174; font-size: 10px; letter-spacing: .1px; }
+    .page-intro { margin-bottom: 19px; }
+    .page-intro h2 { font-size: 25px; }
+    .quick-links { gap: 9px; }
+    .quick-link { min-height: 66px; border-color: #e8e2d8; border-radius: 4px; background: #fffefa; }
+    .quick-link:hover { border-color: #b7a17b; background: #faf8f2; }
+    .quick-link strong { color: #34372f; font-size: 10px; font-weight: 600; }
+    .quick-link small { color: #898477; font-size: 9px; }
+    .quick-symbol { border: 1px solid #e4dccd; border-radius: 4px; color: #8c7652; background: #f6f2e9; }
+    .rate-chip { gap: 8px; }
+    .rate-status { flex: 0 0 6px; width: 6px; height: 6px; }
+    .rate-status.live { background: #637a60; }
+    .rate-status.fallback { background: #b39768; }
+    .filters { padding-bottom: 13px; }
+    .search-input, .filter-select, .customer-input, .field { border-color: #e2ddd2; border-radius: 4px; color: #35372f; background: #fffefa; font-size: 11px; }
+    .search-input::placeholder, .customer-input::placeholder, .field::placeholder { color: #aaa497; }
+    .search-input:focus, .filter-select:focus, .field:focus, .customer-input:focus { border-color: #a58c64; box-shadow: 0 0 0 2px rgba(165, 140, 100, .1); }
+    thead { background: #f7f5ef; }
+    th { padding-top: 11px; padding-bottom: 11px; color: #8c8679; font-size: 8px; letter-spacing: 1px; }
+    td { padding-top: 13px; padding-bottom: 13px; border-top-color: #eee9df; color: #66655c; font-size: 10px; }
+    .product-cell { gap: 11px; }
+    .product-thumb { width: 37px; height: 37px; flex-basis: 37px; border: 1px solid #e7e1d6; border-radius: 4px; color: #827455; background: #f7f4ed; }
+    .product-name { color: #30332c; font-size: 10px; font-weight: 600; }
+    .product-sku { color: #999386; font-size: 8px; letter-spacing: .5px; }
+    .category-tag { border: 1px solid #e8e2d7; border-radius: 3px; color: #777266; background: #faf8f3; font-size: 8px; }
+    .stock-badge { font-size: 10px; }
+    .price, .dual-price span:first-child { color: #292d26; font-weight: 600; }
+    .dual-price { gap: 4px; }
+    .dual-price span:last-child { color: #938b7c; font-size: 9px; }
+    .table-actions { align-items: center; gap: 6px; }
+    .icon-button { width: 29px; height: 29px; border-color: #e4ded2; border-radius: 4px; color: #77715f; background: #fffefa; }
+    .icon-button:hover { border-color: #b7a17b; color: #55452d; }
+    .table-footer { border-top-color: #eee9df; color: #958f82; font-size: 9px; }
+    .cart-panel { border-color: #ded8cc; }
+    .cart-title { padding: 17px 17px 14px; border-bottom-color: #eae4d9; }
+    .cart-title h2 { font-size: 20px; }
+    .cart-count { min-width: 25px; height: 25px; border: 1px solid #e4dccd; border-radius: 4px; color: #796547; background: #f7f3eb; }
+    .customer-fields { border-bottom-color: #eae4d9; }
+    .small-label, .form-field label { color: #817a6e; font-size: 8px; letter-spacing: 1px; }
+    .cart-items { min-height: 170px; }
+    .cart-empty { color: #908b7f; }
+    .cart-item { border-bottom-color: #eee9df; }
+    .cart-item-name { color: #30332c; font-size: 10px; font-weight: 600; }
+    .cart-item-price { color: #858073; font-size: 9px; line-height: 1.7; }
+    .qty-button { border-color: #e2dccf; border-radius: 3px; color: #686254; background: #fffefa; }
+    .cart-summary { border-top-color: #e7e1d6; background: #f9f7f1; }
+    .summary-line { color: #777367; font-size: 10px; }
+    .summary-line.total { border-top-color: #e4ded2; color: #282c25; font-family: Georgia, "Times New Roman", serif; font-size: 15px; font-weight: 500; }
+    .checkout-btn { min-height: 43px; letter-spacing: .7px; text-transform: uppercase; }
+    .stock-history { margin-top: 17px; }
+    .empty-state { color: #918b7f; font-size: 11px; }
+    .site-footer { margin-left: 248px; color: #898375; font-size: 9px; letter-spacing: .25px; }
+    .site-footer a { color: #716b5e; }
+    dialog { border-radius: 6px; background: #fffefa; }
+    dialog::backdrop { background: rgba(24, 29, 24, .52); backdrop-filter: blur(2px); }
+    .modal-head { border-bottom-color: #e9e3d8; }
+    .modal-head h2 { font-size: 21px; }
+    .close-button { color: #766f62; }
+    .photo-preview { border-color: #e4ded2; border-radius: 4px; background: #f7f4ed; }
+    .rate-card { border-color: #e7e1d6; border-radius: 4px; background: #f9f7f1; }
+    .rate-value { color: #2e342c; font-family: Georgia, "Times New Roman", serif; font-size: 24px; }
+    .rate-meta { color: #827d71; }
+    .notice { border-left: 2px solid #b59a6f; border-radius: 0 3px 3px 0; color: #716d62; background: #f7f4ec; }
+    .toast { border: 1px solid #4b584b; border-radius: 4px; background: #26342b; }
+    .language-toggle { min-width: 74px; color: #66573e; border-color: #cab994; background: #f9f6ef; }
+    .language-toggle:hover { border-color: #a88d60; color: #453b2d; background: #f2ede2; }
+    @media (max-width: 850px) {
+      .app { grid-template-columns: 66px minmax(0, 1fr); }
+      .sidebar { padding: 20px 8px 14px; }
+      .brand-mark { width: 37px; height: 37px; }
+      .site-footer { margin-left: 66px; }
+    }
+    @media (max-width: 600px) {
+      main { padding: 20px 13px 25px; }
+      .topbar { gap: 8px; }
+      .top-actions { gap: 7px; }
+      .stat-card { min-height: 105px; }
+      .page-intro h2 { font-size: 22px; }
+      .site-footer { margin-left: 66px; }
+    }
+    @media print {
+      body * { visibility: hidden !important; }
+      body:not(.printing-qr) #receiptDialog, body:not(.printing-qr) #receiptDialog * { visibility: visible !important; }
+      body:not(.printing-qr) #receiptDialog { position: absolute; inset: 0 auto auto 0; display: block; width: 100%; max-width: 360px; margin: 0; border-radius: 0; box-shadow: none; }
+      body:not(.printing-qr) #receiptDialog::backdrop, .receipt-actions { display: none !important; }
+      .receipt { padding: 0; }
+      body.printing-qr #receiptDialog, body.printing-qr #receiptDialog * { visibility: hidden !important; }
+      body.printing-qr #qrDialog, body.printing-qr #qrDialog * { visibility: visible !important; }
+      body.printing-qr #qrDialog { position: absolute; inset: 0; display: block; width: 100%; max-width: none; max-height: none; margin: 0; overflow: visible; border: 0; border-radius: 0; box-shadow: none; }
+      body.printing-qr #qrDialog .modal-head, body.printing-qr #qrDialog .qr-note, body.printing-qr #qrDialog .modal-actions { display: none !important; }
+      body.printing-qr #qrDialogContent { padding: 0; }
+      body.printing-qr .qr-dialog-content .qr-label { margin: 0 auto; }
+      body.printing-qr .qr-label-list { grid-template-columns: repeat(3, 1fr); gap: 8mm; padding: 8mm; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">D</div>
+        <div class="brand-copy"><div class="brand-name">Dui <span lang="zh-Hans">对</span></div><div class="brand-sub">Store operations</div></div>
+      </div>
+      <div class="nav-label">Workspace</div>
+      <nav class="nav" aria-label="Main navigation">
+        <button class="nav-item active" type="button" data-view="overview"><span class="nav-icon">▦</span><span class="nav-text">Overview</span></button>
+        <button class="nav-item" type="button" data-view="inventory"><span class="nav-icon">▤</span><span class="nav-text">Inventory</span><span class="nav-count" id="navLowCount">0</span></button>
+        <button class="nav-item" type="button" data-view="checkout"><span class="nav-icon">＋</span><span class="nav-text">New sale</span></button>
+        <button class="nav-item" type="button" data-view="history"><span class="nav-icon">↗</span><span class="nav-text">Sales history</span></button>
+        <button class="nav-item" type="button" data-view="settings"><span class="nav-icon">⚙</span><span class="nav-text">Settings</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="store-chip">
+          <div class="store-avatar">FF</div>
+          <div class="store-info"><div class="store-name">Store administrator</div><div class="store-role">Inventory access</div></div>
+        </div>
+      </div>
+    </aside>
+    <main>
+      <header class="topbar">
+        <div><div class="eyebrow" id="headingDate"></div><h1 id="pageTitle">Overview</h1></div>
+        <div class="top-actions">
+          <button class="secondary-btn language-toggle" id="languageToggle" type="button" aria-label="Switch language to Burmese">မြန်မာ</button>
+          <div class="rate-chip" title="CNY to MMK exchange rate"><span class="rate-status" id="rateStatusDot"></span><span id="rateChipText">Rate unavailable</span></div>
+          <div class="date-pill" id="todayLabel"></div>
+          <button class="primary-btn" id="headerAction" type="button"><span>＋</span> New sale</button>
+        </div>
+      </header>
+      <section class="view active" id="overviewView" data-view-panel="overview">
+      <div class="stats" aria-label="Store overview">
+        <article class="stat-card"><div class="stat-top"><span>Products in catalog</span><span class="stat-icon">▤</span></div><div class="stat-value" id="productCount">0</div><div class="stat-note">Across all categories</div></article>
+        <article class="stat-card"><div class="stat-top"><span>Total units in stock</span><span class="stat-icon">▦</span></div><div class="stat-value" id="unitCount">0</div><div class="stat-note">Ready to sell</div></article>
+        <article class="stat-card alert"><div class="stat-top"><span>Low stock items</span><span class="stat-icon">!</span></div><div class="stat-value" id="lowCount">0</div><div class="stat-note">5 units or fewer</div></article>
+        <article class="stat-card"><div class="stat-top"><span>Sales today</span><span class="stat-icon">↗</span></div><div class="stat-value" id="salesToday">Ks 0.00</div><div class="stat-note" id="salesNote">No completed sales today</div></article>
+      </div>
+      <div class="overview-grid">
+        <section class="panel overview-panel">
+          <div class="panel-heading"><div><h2>Quick actions</h2><div class="heading-note">Jump straight to a common task</div></div></div>
+          <div class="quick-links">
+            <button class="quick-link" type="button" data-go="checkout"><span class="quick-symbol">＋</span><span><strong>Start a sale</strong><small>Ring up a customer</small></span></button>
+            <button class="quick-link" type="button" data-go="inventory"><span class="quick-symbol">▤</span><span><strong>Manage stock</strong><small>Add or update products</small></span></button>
+            <button class="quick-link" type="button" data-go="history"><span class="quick-symbol">↗</span><span><strong>View sales</strong><small>Find a past receipt</small></span></button>
+          </div>
+        </section>
+        <section class="panel overview-panel">
+          <div class="panel-heading"><div><h2>Stock to check</h2><div class="heading-note">Items at or below 5 units</div></div><button class="secondary-btn" type="button" data-go="inventory">View inventory</button></div>
+          <div class="table-scroll"><table><thead><tr><th>Product</th><th>Stock</th></tr></thead><tbody id="lowStockBody"></tbody></table><div class="empty-state" id="lowStockEmpty">No low-stock products.</div></div>
+        </section>
+      </div>
+      </section>
+      <section class="view" id="inventoryView" data-view-panel="inventory">
+        <div class="page-intro"><div><h2>Inventory</h2><p>Browse products, update prices, and receive new stock.</p></div><div class="sale-tools"><button class="secondary-btn" id="exportBtn" type="button">↓ Export CSV</button><button class="primary-btn" id="addProductBtn" type="button">＋ Add product</button></div></div>
+        <section class="panel inventory-panel" id="inventorySection">
+          <div class="panel-heading"><div><h2>Product list</h2><div class="heading-note">Prices show Myanmar kyat and converted Chinese yuan</div></div><button class="secondary-btn" id="printAllQrBtn" type="button">Print all QR labels</button></div>
+          <div class="filters">
+            <label class="search-wrap"><span class="search-icon">⌕</span><input class="search-input" id="searchInput" type="search" placeholder="Search products or SKU..." aria-label="Search products"></label>
+            <select class="filter-select" id="categoryFilter" aria-label="Filter by category"><option value="all">All categories</option><option>Clothing</option><option>Daily essentials</option></select>
+            <select class="filter-select" id="stockFilter" aria-label="Filter by stock status"><option value="all">All stock</option><option value="low">Low stock</option><option value="out">Out of stock</option></select>
+          </div>
+          <div class="table-scroll"><table><thead><tr><th>Product</th><th>Category</th><th>Price (MMK / CNY)</th><th>In stock</th><th>Status</th><th>Actions</th></tr></thead><tbody id="inventoryBody"></tbody></table><div class="empty-state" id="emptyState" hidden></div></div>
+          <div class="table-footer"><span id="shownCount">Showing 0 products</span><span>Saved in this browser</span></div>
+        </section>
+        <section class="panel inventory-panel stock-history">
+          <div class="panel-heading"><div><h2>Recent stock received</h2><div class="heading-note">A record of inventory added to the store</div></div></div>
+          <div class="table-scroll"><table><thead><tr><th>Product</th><th>Quantity added</th><th>Note</th><th>Date</th></tr></thead><tbody id="stockMovementsBody"></tbody></table><div class="empty-state" id="stockMovementsEmpty">No stock receipts recorded yet.</div></div>
+        </section>
+      </section>
+      <section class="view" id="checkoutView" data-view-panel="checkout">
+        <div class="page-intro"><div><h2>New sale</h2><p>Add products, review the total, then complete and print the receipt.</p></div><div class="rate-chip"><span class="rate-status" id="checkoutRateDot"></span><span id="checkoutRateText">Exchange rate unavailable</span></div></div>
+        <section id="checkoutSection" class="workspace">
+          <section class="panel inventory-panel">
+            <div class="panel-heading"><div><h2>Choose products</h2><div class="heading-note">Only products with available stock can be added</div></div></div>
+            <div class="filters"><label class="search-wrap"><span class="search-icon">⌕</span><input class="search-input" id="saleSearchInput" type="search" placeholder="Find a product to add..." aria-label="Search products for sale"></label></div>
+            <div class="table-scroll"><table><thead><tr><th>Product</th><th>Price (MMK / CNY)</th><th>Available</th><th>Action</th></tr></thead><tbody id="saleProductsBody"></tbody></table><div class="empty-state" id="saleProductsEmpty" hidden>No available products match.</div></div>
+          </section>
+          <aside class="panel cart-panel">
+              <div class="cart-title"><h2>Current sale</h2><div class="photo-controls"><button class="secondary-btn" id="scanQrBtn" type="button">Scan QR</button><span class="cart-count" id="cartCount">0</span></div></div>
+            <div class="customer-fields">
+              <div><label class="small-label" for="customerName">Customer (optional)</label><input class="customer-input" id="customerName" placeholder="Walk-in customer"></div>
+              <div><label class="small-label" for="paymentMethod">Payment method</label><select class="customer-input" id="paymentMethod"><option>Cash</option><option>Mobile wallet</option><option>Card</option><option>Other</option></select></div>
+            </div>
+            <div class="cart-items" id="cartItems"></div>
+            <div class="cart-summary">
+              <div class="summary-line"><span>Subtotal</span><span id="subtotal">Ks 0</span></div>
+              <div class="summary-line"><span>Tax <span id="taxRateLabel">(8%)</span></span><span id="taxAmount">Ks 0</span></div>
+              <div class="summary-line total"><span>Total (MMK)</span><span id="totalAmount">Ks 0</span></div>
+              <div class="summary-line"><span>Total (CNY)</span><span id="totalCny">¥0</span></div>
+              <button class="primary-btn checkout-btn" id="checkoutBtn" type="button">Complete sale &amp; print</button>
+            </div>
+          </aside>
+        </section>
+      </section>
+      <section class="view" id="historyView" data-view-panel="history">
+        <div class="page-intro"><div><h2>Sales history</h2><p>Review completed transactions and reprint receipts.</p></div><input class="search-input" id="salesSearchInput" type="search" placeholder="Search receipt or customer..." aria-label="Search sales"></div>
+        <section class="panel inventory-panel"><div class="table-scroll"><table class="history-table"><thead><tr><th>Receipt</th><th>Date</th><th>Customer</th><th>Payment</th><th>Items</th><th>Total (MMK / CNY)</th><th></th></tr></thead><tbody id="salesBody"></tbody></table><div class="empty-state" id="salesEmpty">No sales recorded yet.</div></div></section>
+      </section>
+      <section class="view" id="settingsView" data-view-panel="settings">
+        <div class="page-intro"><div><h2>Settings</h2><p>Configure how the store displays prices and exchange rates.</p></div></div>
+        <section class="panel"><div class="panel-heading"><div><h2>Currency conversion</h2><div class="heading-note">Use the live Chinese yuan to Myanmar kyat rate or set your own</div></div></div>
+          <div class="rate-settings">
+            <div class="rate-card"><div><div class="small-label">Current conversion</div><div class="rate-value" id="settingsRate">Rate unavailable</div><div class="rate-meta" id="settingsRateMeta">Enter a manual rate or refresh the live rate.</div></div><div class="photo-controls"><button class="secondary-btn" id="refreshRateBtn" type="button">Refresh live rate</button><button class="secondary-btn" id="useLiveRateBtn" type="button">Use live rate</button></div></div>
+            <form class="settings-form" id="rateForm"><div class="form-field"><label for="manualRate">Manual rate · MMK for 1 CNY</label><input class="field" id="manualRate" type="number" min="0.000001" step="any" placeholder="Enter your rate"></div><button class="primary-btn" type="submit">Save manual rate</button></form>
+            <form class="settings-form" id="taxForm"><div class="form-field"><label for="taxRateInput">Sales tax (%)</label><input class="field" id="taxRateInput" type="number" min="0" max="100" step="0.01" required></div><button class="secondary-btn" type="submit">Save tax rate</button></form>
+            <form class="settings-form" id="qrBaseForm"><div class="form-field"><label for="qrBaseUrlInput">Public POS address for QR labels</label><input class="field" id="qrBaseUrlInput" type="url" required placeholder="https://your-store.example/"></div><button class="secondary-btn" type="submit">Save address</button></form>
+            <div class="notice">Phone scans open this address. Use a URL the scanning phone can reach, such as your published website or a network-accessible store address. The app currently saves sales and inventory on each device separately.</div>
+            <div class="notice">A saved manual rate takes priority over the live rate. Choose "Use live rate" to remove the manual override. Live rates are indicative and may differ from your bank or cash exchange rate. If the live rate is unavailable, the last saved live rate remains available until refreshed.</div>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+  <footer class="site-footer"><span>Dui · 对 · Point of Sale</span><span><a href="terms.html">Terms &amp; Conditions</a><a href="privacy.html">Privacy Policy</a></span></footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="productDialog">
+    <form id="productForm">
+      <div class="modal-head"><h2 id="productDialogTitle">Add a product</h2><button class="close-button" type="button" data-close="productDialog" aria-label="Close">×</button></div>
+      <div class="product-form">
+        <input id="productId" type="hidden">
+        <div class="form-field full"><label for="productName">Product name</label><input class="field" id="productName" required maxlength="70" placeholder="e.g. Everyday cotton tee"></div>
+        <div class="form-field"><label for="productCategory">Category</label><select class="field" id="productCategory"><option>Clothing</option><option>Daily essentials</option></select></div>
+        <div class="form-field"><label for="productSku">SKU</label><input class="field" id="productSku" required maxlength="24" placeholder="e.g. CL-010"></div>
+        <div class="form-field"><label for="productPrice">Price (Ks)</label><input class="field" id="productPrice" type="number" min="0" step="0.01" required placeholder="0.00"></div>
+        <div class="form-field"><label for="productStock">Quantity in stock</label><input class="field" id="productStock" type="number" min="0" step="1" required placeholder="0"></div>
+        <div class="form-field full"><label>Product photo</label><div class="product-photo-field"><div class="photo-preview" id="productPhotoPreview">No photo</div><div class="photo-controls"><input id="productPhotoInput" type="file" accept="image/*" hidden><button class="secondary-btn" id="choosePhotoBtn" type="button">Choose photo</button><button class="secondary-btn" id="removePhotoBtn" type="button" hidden>Remove</button></div></div></div>
+      </div>
+      <div class="modal-actions"><button class="secondary-btn" type="button" data-close="productDialog">Cancel</button><button class="primary-btn" type="submit">Save product</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="stockDialog">
+    <form id="stockForm">
+      <div class="modal-head"><h2>Receive stock</h2><button class="close-button" type="button" data-close="stockDialog" aria-label="Close">×</button></div>
+      <div class="stock-form">
+        <input id="stockProductId" type="hidden">
+        <div class="form-field"><label id="stockProductLabel" for="stockQuantity">Product</label><input class="field" id="stockQuantity" type="number" min="1" step="1" required placeholder="Quantity received"></div>
+        <div class="form-field"><label for="stockNote">Note (optional)</label><input class="field" id="stockNote" maxlength="80" placeholder="Supplier or delivery reference"></div>
+      </div>
+      <div class="modal-actions"><button class="secondary-btn" type="button" data-close="stockDialog">Cancel</button><button class="primary-btn" type="submit">Add to stock</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="qrDialog">
+    <div class="modal-head"><h2 id="qrDialogTitle">Product QR code</h2><button class="close-button" type="button" data-close="qrDialog" aria-label="Close">×</button></div>
+    <div class="qr-dialog-content" id="qrDialogContent"></div>
+    <div class="qr-note" id="qrAccessNote">Scanning with a phone opens the POS address saved in Settings and adds this product to the sale list. For phones on another device, inventory and completed sales remain local to that device.</div>
+    <div class="modal-actions"><button class="secondary-btn" type="button" data-close="qrDialog">Close</button><button class="primary-btn" id="printQrBtn" type="button">Print label</button></div>
+  </dialog>
+
+  <dialog id="scanDialog">
+    <div class="modal-head"><h2>Scan product QR</h2><button class="close-button" type="button" data-close="scanDialog" aria-label="Close">×</button></div>
+    <div class="scan-area">
+      <div class="scan-message" id="scanMessage">Allow camera access to scan a product label. The product will be added to this sale.</div>
+      <div class="scan-video-wrap"><video id="scanVideo" class="scan-video" autoplay playsinline muted></video></div>
+      <div class="scan-fallback"><div class="form-field"><label for="scanSkuInput">Or enter/scan a product SKU</label><input class="field" id="scanSkuInput" autocomplete="off" placeholder="Product SKU"></div><button class="secondary-btn" id="addScannedSkuBtn" type="button">Add item</button></div>
+    </div>
+    <div class="modal-actions"><button class="secondary-btn" type="button" data-close="scanDialog">Close scanner</button></div>
+  </dialog>
+
+  <dialog id="receiptDialog">
+    <div class="receipt" id="receiptContent"></div>
+    <div class="receipt-actions"><button class="secondary-btn" type="button" data-close="receiptDialog">Close</button><button class="primary-btn" id="printReceiptBtn" type="button">⎙ Print receipt</button></div>
+  </dialog>
+
+  <script src="dui-i18n.js"></script>
+  <script>
+    (() => {
+      const STORAGE_KEY = "field-form-pos-v1";
+      const defaultState = { products: [], sales: [], stockMovements: [], settings: { manualRate: null, liveRate: null, liveUpdatedAt: null, taxRate: 8, qrBaseUrl: "" } };
+      let state = loadState();
+      let cart = [];
+      let toastTimer;
+      let activeView = "overview";
+      let productImageDraft = null;
+      let scanStream = null;
+      let scanRunning = false;
+      const $ = (selector) => document.querySelector(selector);
+      const t = (value) => window.DuiI18n.t(value);
+      const format = (template, values) => window.DuiI18n.format(template, values);
+      const dateLocale = "en-US";
+      const localizeDateText = (value) => window.DuiI18n.language === "my"
+        ? value.replace(/\b(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sun|Mon|Tue|Wed|Thu|Fri|Sat|January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec|AM|PM)\b/g, (part) => t(part))
+        : value;
+      const dateText = (date, options) => localizeDateText(date.toLocaleDateString(dateLocale, options));
+      const dateTimeText = (date) => localizeDateText(date.toLocaleString(dateLocale));
+      const money = (amount) => `Ks ${(Number(amount) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      const cnyMoney = (amount) => `¥${Number(amount).toFixed(2)}`;
+      const currentRate = () => Number(state.settings.manualRate ?? state.settings.liveRate) || null;
+      const dualPrice = (amount, rate = currentRate()) => `<div class="dual-price"><span>${money(amount)}</span><span>${rate ? cnyMoney(amount / rate) : "CNY unavailable"}</span></div>`;
+      const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+
+      function loadState() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+          if (saved && Array.isArray(saved.products) && Array.isArray(saved.sales)) {
+            const oldSampleOnly = saved.sales.length === 0 && saved.products.length === 8 &&
+              new Set(saved.products.map((product) => product.id)).size === 8 &&
+              saved.products.every((product) => /^p[1-8]$/.test(product.id));
+            if (oldSampleOnly) return structuredClone(defaultState);
+            return {
+              ...defaultState,
+              ...saved,
+              stockMovements: Array.isArray(saved.stockMovements) ? saved.stockMovements : [],
+              settings: {
+                ...defaultState.settings,
+                ...(saved.settings || {}),
+                manualRate: saved.settings && Object.prototype.hasOwnProperty.call(saved.settings, "manualRate")
+                  ? saved.settings.manualRate
+                  : saved.settings && saved.settings.fallbackRate != null ? saved.settings.fallbackRate : null
+              }
+            };
+          }
+        } catch (error) {
+          console.warn("Could not read saved POS data; starting with an empty inventory.", error);
+        }
+        return structuredClone(defaultState);
+      }
+      function saveState() {
+        try {
+          delete state.settings.fallbackRate;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (error) {
+          console.error("Could not save POS data.", error);
+          showToast("Could not save changes to this browser.");
+        }
+      }
+      function showToast(message, values = null) {
+        const toast = $("#toast");
+        toast.dataset.message = message;
+        toast.dataset.values = values ? JSON.stringify(values) : "";
+        toast.textContent = values ? format(message, values) : t(message);
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 2400);
+      }
+      function productStatus(stock) {
+        if (stock <= 0) return { text: "Out of stock", className: "out" };
+        if (stock <= 5) return { text: "Low stock", className: "low" };
+        return { text: "In stock", className: "" };
+      }
+      function productIcon(category) {
+        if (category === "Clothing") {
+          return '<svg class="product-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4-5 3 2 4 3-1v10h8V10l3 1 2-4-5-3-2 2h-4L8 4Z"/><path d="M9 6c.5 1.3 1.5 2 3 2s2.5-.7 3-2"/></svg>';
+        }
+        return '<svg class="product-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-1 12H5L4 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2M4 12h16"/></svg>';
+      }
+      function productVisual(product) {
+        return product.image
+          ? `<img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}">`
+          : productIcon(product.category);
+      }
+      function renderProductPhotoPreview() {
+        const preview = $("#productPhotoPreview");
+        preview.innerHTML = productImageDraft
+          ? `<img src="${escapeHtml(productImageDraft)}" alt="Product photo preview">`
+          : "No photo";
+        $("#removePhotoBtn").hidden = !productImageDraft;
+      }
+      function compressProductImage(file) {
+        return new Promise((resolve, reject) => {
+          if (!file.type.startsWith("image/")) {
+            reject(new Error("Choose an image file."));
+            return;
+          }
+          if (file.size > 12 * 1024 * 1024) {
+            reject(new Error("Choose an image smaller than 12 MB."));
+            return;
+          }
+          const url = URL.createObjectURL(file);
+          const image = new Image();
+          image.onload = () => {
+            URL.revokeObjectURL(url);
+            const maxDimension = 720;
+            const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+            canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+            const context = canvas.getContext("2d");
+            if (!context) {
+              reject(new Error("Your browser could not process this image."));
+              return;
+            }
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", 0.78));
+          };
+          image.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error("This image could not be opened."));
+          };
+          image.src = url;
+        });
+      }
+      function renderStats() {
+        const low = state.products.filter((product) => product.stock <= 5).length;
+        const today = new Date().toDateString();
+        const todaySales = state.sales.filter((sale) => new Date(sale.createdAt).toDateString() === today);
+        $("#productCount").textContent = state.products.length;
+        $("#unitCount").textContent = state.products.reduce((sum, product) => sum + product.stock, 0).toLocaleString();
+        $("#lowCount").textContent = low;
+        $("#navLowCount").textContent = low;
+        $("#salesToday").textContent = money(todaySales.reduce((sum, sale) => sum + sale.total, 0));
+        const dailyTotal = todaySales.reduce((sum, sale) => sum + sale.total, 0);
+        const salesLabel = todaySales.length === 1
+          ? format("{count} sale completed today", { count: todaySales.length })
+          : format("{count} sales completed today", { count: todaySales.length });
+        $("#salesNote").textContent = `${salesLabel}${currentRate() ? ` · ${cnyMoney(dailyTotal / currentRate())}` : ""}`;
+        const lowProducts = state.products.filter((product) => product.stock <= 5).slice(0, 5);
+        $("#lowStockBody").innerHTML = lowProducts.map((product) => `<tr><td><div class="product-cell"><div class="product-thumb">${productVisual(product)}</div><div><div class="product-name">${escapeHtml(product.name)}</div><div class="product-sku">${escapeHtml(product.sku)}</div></div></div></td><td><span class="stock-badge ${product.stock ? "low" : "out"}">${format("{count} units", { count: product.stock })}</span></td></tr>`).join("");
+        $("#lowStockEmpty").hidden = lowProducts.length > 0;
+        window.DuiI18n.apply();
+      }
+      function renderInventory() {
+        const query = $("#searchInput").value.trim().toLowerCase();
+        const category = $("#categoryFilter").value;
+        const stockFilter = $("#stockFilter").value;
+        const products = state.products.filter((product) => {
+          const matchesQuery = `${product.name} ${product.sku}`.toLowerCase().includes(query);
+          const matchesCategory = category === "all" || product.category === category;
+          const matchesStock = stockFilter === "all" || (stockFilter === "low" && product.stock > 0 && product.stock <= 5) || (stockFilter === "out" && product.stock === 0);
+          return matchesQuery && matchesCategory && matchesStock;
+        });
+        $("#inventoryBody").innerHTML = products.map((product) => {
+          const status = productStatus(product.stock);
+          return `<tr>
+            <td><div class="product-cell"><div class="product-thumb">${productVisual(product)}</div><div><div class="product-name">${escapeHtml(product.name)}</div><div class="product-sku">${escapeHtml(product.sku)}</div></div></div></td>
+            <td><span class="category-tag">${escapeHtml(product.category)}</span></td>
+            <td>${dualPrice(product.price)}</td><td>${format("{count} units", { count: product.stock })}</td>
+            <td><span class="stock-badge ${status.className}"><span class="stock-dot"></span>${status.text}</span></td>
+            <td><div class="table-actions"><button class="secondary-btn stock-in-button" data-id="${escapeHtml(product.id)}" type="button">Receive</button><button class="icon-button product-qr" data-id="${escapeHtml(product.id)}" type="button" title="Print QR label" aria-label="Print QR label for ${escapeHtml(product.name)}">QR</button><button class="icon-button edit-product" data-id="${escapeHtml(product.id)}" type="button" title="Edit product" aria-label="Edit ${escapeHtml(product.name)}">✎</button></div></td>
+          </tr>`;
+        }).join("");
+        const hasProducts = state.products.length > 0;
+        $("#emptyState").innerHTML = hasProducts
+          ? "No products match these filters."
+          : 'No products yet. <button class="empty-add" type="button">Add your first product</button>';
+        $("#emptyState").hidden = products.length > 0;
+        $("#shownCount").textContent = format("Showing {shown} of {total} products", { shown: products.length, total: state.products.length });
+        renderSaleProducts();
+        const movements = state.stockMovements.slice(0, 20);
+        $("#stockMovementsBody").innerHTML = movements.map((movement) => `<tr><td class="product-name">${escapeHtml(movement.productName)}</td><td>${format("+{count} units", { count: movement.quantity })}</td><td>${escapeHtml(movement.note || "No note")}</td><td>${dateTimeText(new Date(movement.createdAt))}</td></tr>`).join("");
+        $("#stockMovementsEmpty").hidden = movements.length > 0;
+        window.DuiI18n.apply();
+      }
+      function renderSaleProducts() {
+        const query = $("#saleSearchInput").value.trim().toLowerCase();
+        const products = state.products.filter((product) => product.stock > 0 && `${product.name} ${product.sku}`.toLowerCase().includes(query));
+        $("#saleProductsBody").innerHTML = products.map((product) => `<tr><td><div class="product-cell"><div class="product-thumb">${productVisual(product)}</div><div><div class="product-name">${escapeHtml(product.name)}</div><div class="product-sku">${escapeHtml(product.sku)}</div></div></div></td><td>${dualPrice(product.price)}</td><td>${product.stock}</td><td><button class="secondary-btn add-to-cart" data-id="${escapeHtml(product.id)}" type="button">Add</button></td></tr>`).join("");
+        $("#saleProductsEmpty").hidden = products.length > 0;
+        window.DuiI18n.apply();
+      }
+      function renderCart() {
+        const items = $("#cartItems");
+        if (!cart.length) {
+          items.innerHTML = `<div class="cart-empty"><div>${productIcon("Daily essentials")}${t("No items in this sale.")}<br>${t("Add products from inventory.")}</div></div>`;
+        } else {
+          items.innerHTML = cart.map((item) => `<div class="cart-item">
+            <div><div class="cart-item-name">${escapeHtml(item.name)}</div><div class="cart-item-price">${money(item.price)} ${t("each")}${currentRate() ? ` · ${cnyMoney(item.price / currentRate())} ${t("each")}` : ""}<br>${money(item.price * item.quantity)} ${t("subtotal")}${currentRate() ? ` · ${cnyMoney(item.price * item.quantity / currentRate())}` : ""}</div></div>
+            <div class="qty-control"><button class="qty-button" data-id="${escapeHtml(item.id)}" data-change="-1" type="button" aria-label="Decrease quantity">−</button><span class="qty-number">${item.quantity}</span><button class="qty-button" data-id="${escapeHtml(item.id)}" data-change="1" type="button" aria-label="Increase quantity">＋</button></div>
+          </div>`).join("");
+        }
+        const count = cart.reduce((sum, item) => sum + item.quantity, 0);
+        const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+        $("#cartCount").textContent = count;
+        $("#subtotal").textContent = money(subtotal);
+        const taxRate = Number(state.settings.taxRate) / 100;
+        const total = subtotal * (1 + taxRate);
+        $("#taxRateLabel").textContent = `(${Number(state.settings.taxRate)}%)`;
+        $("#taxAmount").textContent = money(subtotal * taxRate);
+        $("#totalAmount").textContent = money(total);
+        $("#totalCny").textContent = currentRate() ? cnyMoney(total / currentRate()) : "Unavailable";
+        $("#checkoutBtn").disabled = cart.length === 0;
+        $("#checkoutBtn").style.opacity = cart.length ? "1" : ".55";
+        window.DuiI18n.apply();
+      }
+      function render() {
+        renderStats();
+        renderInventory();
+        renderCart();
+        renderSalesHistory();
+        renderRate();
+        window.DuiI18n.apply();
+      }
+      function renderSalesHistory() {
+        const query = $("#salesSearchInput").value.trim().toLowerCase();
+        const sales = [...state.sales].reverse().filter((sale) => `${sale.id} ${sale.customer}`.toLowerCase().includes(query));
+        $("#salesBody").innerHTML = sales.map((sale) => {
+          const rate = sale.exchangeRate === null ? null : Number(sale.exchangeRate) || currentRate();
+          const cnyTotal = rate ? cnyMoney(sale.total / rate) : "Unavailable";
+          return `<tr><td class="product-name">${escapeHtml(sale.id)}</td><td>${dateTimeText(new Date(sale.createdAt))}</td><td>${escapeHtml(sale.customer)}</td><td>${escapeHtml(sale.paymentMethod || "Not recorded")}</td><td>${sale.items.reduce((sum, item) => sum + item.quantity, 0)}</td><td><div class="dual-price"><span>${money(sale.total)}</span><span>${cnyTotal}</span></div></td><td><button class="secondary-btn print-sale" data-id="${escapeHtml(sale.id)}" type="button">${t("Receipt")}</button></td></tr>`;
+        }).join("");
+        $("#salesEmpty").hidden = sales.length > 0;
+        window.DuiI18n.apply();
+      }
+      function renderRate() {
+        const rate = currentRate();
+        const source = t(state.settings.manualRate ? "Manual rate active" : state.settings.liveRate ? "Live rate" : "No rate available");
+        const value = rate ? `1 CNY = ${Number(rate).toLocaleString(undefined, { maximumFractionDigits: 4 })} MMK` : "Rate unavailable";
+        $("#rateChipText").textContent = rate ? `1 CNY = ${Number(rate).toLocaleString(undefined, { maximumFractionDigits: 2 })} MMK` : "Rate unavailable";
+        $("#settingsRate").textContent = value;
+        $("#settingsRateMeta").textContent = state.settings.manualRate
+          ? state.settings.liveUpdatedAt
+            ? format("Your manual rate is being used · live rate last checked {date}", { date: dateTimeText(new Date(state.settings.liveUpdatedAt)) })
+            : t("Your manual rate is being used")
+          : state.settings.liveUpdatedAt
+            ? format("Live rate · updated {date}", { date: dateTimeText(new Date(state.settings.liveUpdatedAt)) })
+            : source;
+        const rateClass = state.settings.manualRate ? "fallback" : state.settings.liveRate ? "live" : "";
+        $("#rateStatusDot").className = `rate-status ${rateClass}`;
+        $("#checkoutRateDot").className = `rate-status ${rateClass}`;
+        $("#checkoutRateText").textContent = rate ? value : "Exchange rate unavailable";
+        $("#manualRate").value = state.settings.manualRate || "";
+        $("#qrBaseUrlInput").value = state.settings.qrBaseUrl || `${location.origin}${location.pathname}`;
+        $("#taxRateInput").value = state.settings.taxRate;
+        window.DuiI18n.apply();
+      }
+      function showView(name) {
+        activeView = name;
+        document.querySelectorAll("[data-view-panel]").forEach((panel) => panel.classList.toggle("active", panel.dataset.viewPanel === name));
+        document.querySelectorAll(".nav-item[data-view]").forEach((button) => button.classList.toggle("active", button.dataset.view === name));
+        const titles = { overview: "Overview", inventory: "Inventory", checkout: "New sale", history: "Sales history", settings: "Settings" };
+        $("#pageTitle").textContent = t(titles[name]);
+        $("#headerAction").innerHTML = t(name === "inventory" ? "＋ Add product" : "＋ New sale");
+        window.DuiI18n.apply();
+      }
+      function openStockDialog(product) {
+        $("#stockForm").reset();
+        $("#stockProductId").value = product.id;
+        $("#stockProductLabel").textContent = `${product.name} · current stock ${product.stock}`;
+        $("#stockDialog").showModal();
+      }
+      function getProductScanUrl(product) {
+        const baseUrl = state.settings.qrBaseUrl || `${location.origin}${location.pathname}`;
+        let url;
+        try {
+          url = new URL(baseUrl);
+        } catch (error) {
+          throw new Error("Set a valid POS address in Settings before generating QR labels.");
+        }
+        if (!["http:", "https:"].includes(url.protocol)) throw new Error("QR labels need an HTTP or HTTPS POS address.");
+        url.search = "";
+        url.hash = "";
+        url.searchParams.set("add", product.id);
+        url.searchParams.set("sku", product.sku);
+        url.searchParams.set("name", product.name);
+        url.searchParams.set("price", String(product.price));
+        url.searchParams.set("stock", String(product.stock));
+        url.searchParams.set("category", product.category);
+        return url.href;
+      }
+      function qrImageUrl(value, size) {
+        return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&format=png&data=${encodeURIComponent(value)}`;
+      }
+      function renderQrLabel(product, size) {
+        const scanUrl = getProductScanUrl(product);
+        const qrUrl = qrImageUrl(scanUrl, size);
+        return `<div class="qr-label"><img src="${escapeHtml(qrUrl)}" alt="QR code for ${escapeHtml(product.name)}" data-qr-image><div class="qr-label-name">${escapeHtml(product.name)}</div><div class="qr-label-sku">${escapeHtml(product.sku)}</div></div>`;
+      }
+      function showProductQr(products) {
+        if (!products.length) {
+          showToast("Add a product before printing QR labels.");
+          return;
+        }
+        try {
+          const baseUrl = state.settings.qrBaseUrl || `${location.origin}${location.pathname}`;
+          const localOnly = /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(new URL(baseUrl).hostname);
+          const localWarning = localOnly ? `${t("This address is local-only and will not open from another phone. Set a published URL or a network-accessible store URL in Settings.")} ` : "";
+          $("#qrAccessNote").textContent = `${localWarning}${format("Scanning opens {url} and adds the product to the sale list. Inventory and sales remain separate on each device.", { url: baseUrl })}`;
+          $("#qrDialogTitle").textContent = products.length === 1
+            ? format("QR label · {name}", { name: products[0].name })
+            : format("{count} product QR labels", { count: products.length });
+          $("#qrDialogContent").innerHTML = products.length === 1
+            ? renderQrLabel(products[0], 240)
+            : `<div class="qr-label-list">${products.map((product) => renderQrLabel(product, 180)).join("")}</div>`;
+          $("#printQrBtn").disabled = false;
+          $("#qrDialog").showModal();
+          window.DuiI18n.apply();
+        } catch (error) {
+          showToast(error.message);
+        }
+      }
+      async function printQrLabels() {
+        const images = [...$("#qrDialogContent").querySelectorAll("[data-qr-image]")];
+        $("#printQrBtn").disabled = true;
+        try {
+          if ($("#qrDialogContent").querySelector(".qr-error")) throw new Error("One or more QR images failed to load. Reopen the labels after checking your internet connection.");
+          await Promise.all(images.map((image) => {
+            if (image.complete && image.naturalWidth) return Promise.resolve();
+            return new Promise((resolve, reject) => {
+              image.addEventListener("load", resolve, { once: true });
+              image.addEventListener("error", () => reject(new Error("Could not load QR image. Check your internet connection and try again.")), { once: true });
+            });
+          }));
+          document.body.classList.add("printing-qr");
+          window.addEventListener("afterprint", () => document.body.classList.remove("printing-qr"), { once: true });
+          window.print();
+        } catch (error) {
+          showToast(error.message);
+        } finally {
+          $("#printQrBtn").disabled = false;
+        }
+      }
+      function openProductDialog(product) {
+        $("#productForm").reset();
+        $("#productId").value = product ? product.id : "";
+        productImageDraft = product ? product.image || null : null;
+        renderProductPhotoPreview();
+        $("#productDialogTitle").textContent = product ? "Edit product" : "Add a product";
+        if (product) {
+          $("#productName").value = product.name;
+          $("#productCategory").value = product.category;
+          $("#productSku").value = product.sku;
+          $("#productPrice").value = product.price;
+          $("#productStock").value = product.stock;
+        }
+        $("#productDialog").showModal();
+      }
+      function addToCart(id) {
+        const product = state.products.find((item) => item.id === id);
+        const cartItem = cart.find((item) => item.id === id);
+        const available = product ? product.stock : cartItem && cartItem.scanOnly ? cartItem.availableStock : 0;
+        if (available < 1) {
+          showToast("Product was not found or has no available stock.");
+          return;
+        }
+        if (cartItem && cartItem.quantity >= available) {
+          showToast("No more units available in stock.");
+          return;
+        }
+        if (cartItem) cartItem.quantity += 1;
+        else cart.push({ id: product.id, name: product.name, price: product.price, quantity: 1 });
+        renderCart();
+      }
+      function addScannedProduct(value) {
+        let params;
+        try {
+          const scannedUrl = new URL(value);
+          params = scannedUrl.searchParams;
+        } catch {
+          params = new URLSearchParams();
+          params.set("sku", value.trim());
+        }
+        const id = params.get("add") || "";
+        const sku = params.get("sku") || "";
+        const product = state.products.find((item) => item.id === id || (sku && item.sku.toLowerCase() === sku.toLowerCase()));
+        if (product) {
+          if (product.stock < 1) {
+            showToast("{name} is out of stock.", { name: product.name });
+            return false;
+          }
+          addToCart(product.id);
+          showView("checkout");
+          showToast("{name} added to the sale.", { name: product.name });
+          return true;
+        }
+        const name = params.get("name");
+        const price = Number(params.get("price"));
+        const stock = Number(params.get("stock"));
+        if (!name || !sku || !Number.isFinite(price) || price < 0 || !Number.isInteger(stock) || stock < 1) {
+          showToast("QR code does not contain a valid Dui product.");
+          return false;
+        }
+        const scanId = id || `scan-${sku.toLowerCase()}`;
+        const existing = cart.find((item) => item.id === scanId);
+        if (existing) {
+          if (existing.quantity >= existing.availableStock) {
+            showToast("The QR label's saved stock quantity has been reached.");
+            return false;
+          }
+          existing.quantity += 1;
+        } else {
+          cart.push({
+            id: scanId,
+            sku,
+            name,
+            price,
+            quantity: 1,
+            scanOnly: true,
+            availableStock: stock,
+            category: params.get("category") || "Daily essentials"
+          });
+        }
+        renderCart();
+        showView("checkout");
+        showToast("{name} added to the sale list. Stock is not synced on this device.", { name });
+        return true;
+      }
+      function handleScanResult(value) {
+        if (!value) return;
+        stopCameraScan();
+        $("#scanDialog").close();
+        addScannedProduct(value);
+      }
+      async function startCameraScan() {
+        $("#scanMessage").textContent = t("Starting camera…");
+        $("#scanDialog").showModal();
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !("BarcodeDetector" in window)) {
+          $("#scanMessage").textContent = t("Camera QR scanning is not supported in this browser. Use the product SKU field below, or scan a QR code with your phone camera.");
+          return;
+        }
+        try {
+          const detector = new BarcodeDetector({ formats: ["qr_code"] });
+          scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+          const video = $("#scanVideo");
+          video.srcObject = scanStream;
+          await video.play();
+          scanRunning = true;
+          $("#scanMessage").textContent = t("Point the camera at a Dui product label.");
+          const detect = async () => {
+            if (!scanRunning) return;
+            try {
+              const results = await detector.detect(video);
+              if (results.length) {
+                handleScanResult(results[0].rawValue);
+                return;
+              }
+            } catch (error) {
+              console.warn("Could not read QR code from camera.", error);
+            }
+            if (scanRunning) setTimeout(detect, 250);
+          };
+          detect();
+        } catch (error) {
+          console.warn("Could not start camera QR scanning.", error);
+          $("#scanMessage").textContent = error.name === "NotAllowedError"
+            ? t("Camera access was denied. Allow camera access in your browser, or enter the product SKU below.")
+            : t("Could not start the camera. Enter the product SKU below or scan the label with your phone camera.");
+        }
+      }
+      function stopCameraScan() {
+        scanRunning = false;
+        if (scanStream) {
+          scanStream.getTracks().forEach((track) => track.stop());
+          scanStream = null;
+        }
+        $("#scanVideo").srcObject = null;
+      }
+      function processIncomingQr() {
+        const params = new URLSearchParams(location.search);
+        if (!params.has("add")) return;
+        const value = location.href;
+        history.replaceState(null, "", `${location.pathname}${location.hash}`);
+        addScannedProduct(value);
+      }
+      function changeQuantity(id, amount) {
+        const item = cart.find((entry) => entry.id === id);
+        const product = state.products.find((entry) => entry.id === id);
+        if (!item) return;
+        const next = item.quantity + amount;
+        const availableStock = product ? product.stock : item.scanOnly ? item.availableStock : 0;
+        if (next > availableStock) { showToast("Quantity exceeds available stock."); return; }
+        if (next <= 0) cart = cart.filter((entry) => entry.id !== id);
+        else item.quantity = next;
+        renderCart();
+      }
+      function completeSale() {
+        if (!cart.length) return;
+        const unavailable = cart.find((item) => {
+          if (item.scanOnly) return item.quantity > item.availableStock;
+          const product = state.products.find((entry) => entry.id === item.id);
+          return !product || product.stock < item.quantity;
+        });
+        if (unavailable) { showToast("{name} no longer has enough stock.", { name: unavailable.name }); render(); return; }
+        const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+        const taxRate = Number(state.settings.taxRate) / 100;
+        const exchangeRate = currentRate();
+        const sale = {
+          id: `FF-${Date.now().toString().slice(-8)}`,
+          createdAt: new Date().toISOString(),
+          customer: $("#customerName").value.trim() || "Walk-in customer",
+          paymentMethod: $("#paymentMethod").value,
+          items: cart.map((item) => ({ ...item })),
+          subtotal,
+          taxRate: Number(state.settings.taxRate),
+          exchangeRate,
+          tax: subtotal * taxRate,
+          total: subtotal * (1 + taxRate)
+        };
+        cart.forEach((item) => {
+          const product = state.products.find((entry) => entry.id === item.id);
+          if (product) product.stock -= item.quantity;
+        });
+        state.sales.push(sale);
+        saveState();
+        cart = [];
+        $("#customerName").value = "";
+        render();
+        showReceipt(sale);
+      }
+      function showReceipt(sale) {
+        const date = new Date(sale.createdAt);
+        const rate = sale.exchangeRate === null ? null : Number(sale.exchangeRate) || currentRate();
+        const itemRows = sale.items.map((item) => `<div class="receipt-line"><span>${escapeHtml(item.name)} × ${item.quantity}</span><span>${money(item.price * item.quantity)}${rate ? `<br>${cnyMoney(item.price * item.quantity / rate)}` : ""}</span></div>`).join("");
+        $("#receiptContent").innerHTML = `
+          <div class="receipt-brand">Dui · 对</div><div class="receipt-sub">${t("SALES RECEIPT")}</div>
+          <hr class="receipt-rule">
+          <div class="receipt-meta"><span>Receipt</span><span>${escapeHtml(sale.id)}</span></div>
+          <div class="receipt-meta"><span>Date</span><span>${dateText(date)} ${localizeDateText(date.toLocaleTimeString(dateLocale, { hour: "2-digit", minute: "2-digit" }))}</span></div>
+          <div class="receipt-meta"><span>${t("Customer")}</span><span>${escapeHtml(sale.customer === "Walk-in customer" ? t(sale.customer) : sale.customer)}</span></div>
+          <div class="receipt-meta"><span>${t("Payment")}</span><span>${t(sale.paymentMethod || "Not recorded")}</span></div>
+          <hr class="receipt-rule"><div class="receipt-lines">${itemRows}</div><hr class="receipt-rule">
+          <div class="receipt-meta"><span>${t("Subtotal")}</span><span>${money(sale.subtotal)}${rate ? ` · ${cnyMoney(sale.subtotal / rate)}` : ""}</span></div>
+          <div class="receipt-meta"><span>${t("Tax")} (${sale.taxRate ?? state.settings.taxRate}%)</span><span>${money(sale.tax)}${rate ? ` · ${cnyMoney(sale.tax / rate)}` : ""}</span></div>
+          <div class="receipt-meta receipt-total"><span>${t("TOTAL")}</span><span>${money(sale.total)}${rate ? ` · ${cnyMoney(sale.total / rate)}` : ""}</span></div>
+          ${rate ? `<div class="receipt-meta"><span>${t("Rate")}</span><span>1 CNY = ${Number(rate).toLocaleString()} MMK</span></div>` : ""}
+          <div class="receipt-thanks">${t("We appreciate your visit.")}</div>`;
+        window.DuiI18n.apply();
+        $("#receiptDialog").showModal();
+      }
+
+      async function refreshExchangeRate() {
+        $("#refreshRateBtn").disabled = true;
+        $("#refreshRateBtn").textContent = "Refreshing...";
+        try {
+          const response = await fetch("https://open.er-api.com/v6/latest/CNY", { cache: "no-store" });
+          if (!response.ok) throw new Error(`Exchange rate service returned ${response.status}`);
+          const data = await response.json();
+          const rate = Number(data.rates && data.rates.MMK);
+          if (data.result !== "success" || !Number.isFinite(rate) || rate <= 0) throw new Error("The exchange rate service did not return a valid CNY to MMK rate.");
+          state.settings.liveRate = rate;
+          state.settings.liveUpdatedAt = data.time_last_update_utc || new Date().toISOString();
+          saveState();
+          showToast("Live CNY to MMK rate updated.");
+        } catch (error) {
+          console.warn("Could not refresh the CNY to MMK exchange rate.", error);
+          showToast(state.settings.manualRate ? "Live rate unavailable. Continuing with your manual rate." : "Live rate unavailable. A saved rate will be used if available.");
+        } finally {
+          $("#refreshRateBtn").disabled = false;
+          $("#refreshRateBtn").textContent = "Refresh live rate";
+          render();
+        }
+      }
+
+      function updateDateLabels() {
+        $("#todayLabel").textContent = dateText(new Date(), { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+        $("#headingDate").textContent = dateText(new Date(), { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+      }
+      updateDateLabels();
+      document.addEventListener("dui-language-change", () => {
+        updateDateLabels();
+        render();
+        showView(activeView);
+        const toast = $("#toast");
+        if (toast.dataset.message) {
+          const values = toast.dataset.values ? JSON.parse(toast.dataset.values) : null;
+          toast.textContent = values ? format(toast.dataset.message, values) : t(toast.dataset.message);
+        }
+      });
+      document.querySelectorAll(".nav-item[data-view], [data-go]").forEach((button) => button.addEventListener("click", () => showView(button.dataset.view || button.dataset.go)));
+      $("#headerAction").addEventListener("click", () => activeView === "inventory" ? openProductDialog(null) : showView("checkout"));
+      $("#addProductBtn").addEventListener("click", () => openProductDialog(null));
+      $("#searchInput").addEventListener("input", renderInventory);
+      $("#saleSearchInput").addEventListener("input", renderSaleProducts);
+      $("#salesSearchInput").addEventListener("input", renderSalesHistory);
+      $("#categoryFilter").addEventListener("change", renderInventory);
+      $("#stockFilter").addEventListener("change", renderInventory);
+      $("#inventoryBody").addEventListener("click", (event) => {
+        const button = event.target.closest("button");
+        if (!button) return;
+        const product = state.products.find((item) => item.id === button.dataset.id);
+        if (button.classList.contains("stock-in-button") && product) openStockDialog(product);
+        if (button.classList.contains("product-qr") && product) showProductQr([product]);
+        if (button.classList.contains("edit-product")) {
+          if (product) openProductDialog(product);
+        }
+      });
+      $("#saleProductsBody").addEventListener("click", (event) => {
+        const button = event.target.closest(".add-to-cart");
+        if (button) addToCart(button.dataset.id);
+      });
+      $("#scanQrBtn").addEventListener("click", startCameraScan);
+      $("#scanDialog").addEventListener("close", stopCameraScan);
+      $("#addScannedSkuBtn").addEventListener("click", () => {
+        const value = $("#scanSkuInput").value.trim();
+        if (!value) {
+          $("#scanSkuInput").focus();
+          return;
+        }
+        handleScanResult(value);
+        $("#scanSkuInput").value = "";
+      });
+      $("#scanSkuInput").addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          $("#addScannedSkuBtn").click();
+        }
+      });
+      $("#printAllQrBtn").addEventListener("click", () => showProductQr(state.products));
+      $("#printQrBtn").addEventListener("click", printQrLabels);
+      $("#qrDialogContent").addEventListener("error", (event) => {
+        if (!event.target.matches("[data-qr-image]")) return;
+        const error = document.createElement("div");
+        error.className = "qr-error";
+        error.textContent = t("QR image could not load. Check your internet connection and reopen the label.");
+        event.target.replaceWith(error);
+      }, true);
+      $("#salesBody").addEventListener("click", (event) => {
+        const button = event.target.closest(".print-sale");
+        if (button) {
+          const sale = state.sales.find((item) => item.id === button.dataset.id);
+          if (sale) showReceipt(sale);
+        }
+      });
+      $("#cartItems").addEventListener("click", (event) => {
+        const button = event.target.closest(".qty-button");
+        if (button) changeQuantity(button.dataset.id, Number(button.dataset.change));
+      });
+      $("#choosePhotoBtn").addEventListener("click", () => $("#productPhotoInput").click());
+      $("#productPhotoInput").addEventListener("change", async (event) => {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        try {
+          productImageDraft = await compressProductImage(file);
+          renderProductPhotoPreview();
+        } catch (error) {
+          showToast(error.message);
+          $("#productPhotoInput").value = "";
+        }
+      });
+      $("#removePhotoBtn").addEventListener("click", () => {
+        productImageDraft = null;
+        $("#productPhotoInput").value = "";
+        renderProductPhotoPreview();
+      });
+      $("#productForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const id = $("#productId").value;
+        const sku = $("#productSku").value.trim();
+        if (state.products.some((product) => product.sku.toLowerCase() === sku.toLowerCase() && product.id !== id)) {
+          showToast("That SKU is already in use.");
+          $("#productSku").focus();
+          return;
+        }
+        const previous = state.products.find((product) => product.id === id);
+        const product = {
+          id: id || `p-${Date.now()}`,
+          name: $("#productName").value.trim(),
+          category: $("#productCategory").value,
+          sku,
+          price: Number($("#productPrice").value),
+          stock: Number($("#productStock").value),
+          image: productImageDraft,
+        };
+        if (previous) Object.assign(previous, product);
+        else state.products.unshift(product);
+        const cartItem = cart.find((item) => item.id === product.id);
+        if (cartItem) { cartItem.name = product.name; cartItem.price = product.price; }
+        saveState();
+        render();
+        $("#productDialog").close();
+        showToast(previous ? "Product updated." : "Product added to inventory.");
+      });
+      $("#stockForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const product = state.products.find((item) => item.id === $("#stockProductId").value);
+        const quantity = Number($("#stockQuantity").value);
+        if (!product || !Number.isInteger(quantity) || quantity <= 0) {
+          showToast("Enter a valid stock quantity.");
+          return;
+        }
+        product.stock += quantity;
+        state.stockMovements.unshift({
+          id: `ST-${Date.now().toString().slice(-8)}`,
+          productId: product.id,
+          productName: product.name,
+          quantity,
+          note: $("#stockNote").value.trim(),
+          createdAt: new Date().toISOString()
+        });
+        saveState();
+        render();
+        $("#stockDialog").close();
+        showToast("{count} units added to {name}.", { count: quantity, name: product.name });
+      });
+      $("#rateForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const manualRate = Number($("#manualRate").value);
+        if (!Number.isFinite(manualRate) || manualRate <= 0) {
+          showToast("Enter a valid rate greater than zero.");
+          return;
+        }
+        state.settings.manualRate = manualRate;
+        saveState();
+        render();
+        showToast("Manual exchange rate saved.");
+      });
+      $("#qrBaseForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        let url;
+        try {
+          url = new URL($("#qrBaseUrlInput").value.trim());
+        } catch {
+          showToast("Enter a valid website address for QR labels.");
+          return;
+        }
+        if (!["http:", "https:"].includes(url.protocol)) {
+          showToast("The QR address must begin with http:// or https://.");
+          return;
+        }
+        url.search = "";
+        url.hash = "";
+        state.settings.qrBaseUrl = url.href;
+        saveState();
+        renderRate();
+        showToast("POS address saved for QR labels.");
+      });
+      $("#useLiveRateBtn").addEventListener("click", () => {
+        state.settings.manualRate = null;
+        saveState();
+        render();
+        refreshExchangeRate();
+      });
+      $("#taxForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        state.settings.taxRate = Number($("#taxRateInput").value);
+        saveState();
+        renderCart();
+        showToast("Sales tax rate saved.");
+      });
+      $("#refreshRateBtn").addEventListener("click", refreshExchangeRate);
+      $("#checkoutBtn").addEventListener("click", completeSale);
+      $("#printReceiptBtn").addEventListener("click", () => window.print());
+      document.querySelectorAll("[data-close]").forEach((button) => button.addEventListener("click", () => $(`#${button.dataset.close}`).close()));
+      $("#emptyState").addEventListener("click", (event) => {
+        if (event.target.closest(".empty-add")) openProductDialog(null);
+      });
+      $("#exportBtn").addEventListener("click", () => {
+        const rows = [["SKU", "Product", "Category", "Price MMK", "Price CNY", "Stock"], ...state.products.map((product) => [product.sku, product.name, product.category, product.price, currentRate() ? (product.price / currentRate()).toFixed(2) : "", product.stock])];
+        const csv = rows.map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+        link.download = "dui-inventory.csv";
+        link.click();
+        URL.revokeObjectURL(link.href);
+      });
+      render();
+      processIncomingQr();
+      refreshExchangeRate();
+    })();
+  </script>
+</body>
+</html>
