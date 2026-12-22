@@ -48,7 +48,7 @@ class Telegram:
         return result["result"]
     def send(self, chat, text, rows=None, photo=None):
         args={"chat_id":chat}
-        if rows: args["reply_markup"]=keyboard(rows)
+        if rows: args["reply_markup"]=rows if isinstance(rows,dict) else keyboard(rows)
         if photo:
             try: return self.request("sendPhoto",{**args,"caption":text[:1000]},photo)
             except ApiError: pass
@@ -95,11 +95,85 @@ class Shop:
             self.db.execute("DELETE FROM products")
             self.db.executemany("INSERT INTO products(sku,name,category,price,stock,photo) VALUES(?,?,?,?,?,?)",rows)
         return len(rows)
+    def quick_menu(self,uid):
+        rows=[["🛍 Shop","🛒 My basket"],["💬 Support"]]
+        if uid==self.owner: rows.append(["📦 Manage stock","📋 Orders"])
+        self.tg.send(uid,"Tap a button below to get started.",{"keyboard":rows,"resize_keyboard":True,"is_persistent":True})
+        return self.menu(uid)
+    def admin_menu(self,uid):
+        if uid!=self.owner:return
+        self.clear_draft(uid)
+        count=self.db.execute("SELECT count(*) FROM products").fetchone()[0]
+        return self.tg.send(uid,f"Stock management · {count} products",[[button("➕ Add product","admin:add")],[button("🔄 Restock existing SKU","admin:restock")],[button("📦 Import POS catalog","admin:import")],[button("Shop","home")]])
+    def draft(self,uid):
+        r=self.db.execute("SELECT value FROM state WHERE key=?",(f"admin:{uid}",)).fetchone()
+        return json.loads(r[0]) if r else None
+    def save_draft(self,uid,d):
+        with self.db:self.db.execute("INSERT OR REPLACE INTO state VALUES(?,?)",(f"admin:{uid}",json.dumps(d,ensure_ascii=False)))
+    def clear_draft(self,uid):
+        with self.db:self.db.execute("DELETE FROM state WHERE key=?",(f"admin:{uid}",))
+    def admin_input(self,uid,m,text,d):
+        cancel=[[button("Cancel","admin:menu")]]
+        if d["step"]=="import":
+            if not m.get("document"):return self.tg.send(uid,"Attach the exported catalog JSON file.",cancel)
+            try:n=self.import_catalog(self.tg.download(m["document"]["file_id"]))
+            except (ValueError,KeyError,TypeError,ApiError) as e:return self.tg.send(uid,"Import failed: "+str(e)[:120],cancel)
+            self.clear_draft(uid)
+            return self.tg.send(uid,f"Imported {n} products. Stock snapshot replaced and baskets cleared.",[[button("Manage stock","admin:menu"),button("Shop","home")]])
+        step=d["step"]
+        if step=="restock_sku":
+            p=self.db.execute("SELECT * FROM products WHERE lower(sku)=lower(?)",(text,)).fetchone()
+            if not p:return self.tg.send(uid,"SKU not found. Enter an existing SKU.",cancel)
+            d.update(sku=p["sku"],step="restock_qty");prompt=f"{p['name']} · current available: {p['stock']}. Enter the number of NEW units to add."
+        elif step=="restock_qty":
+            if not re.fullmatch(r"\d{1,7}",text) or not 1<=int(text)<=1000000:return self.tg.send(uid,"Enter a positive whole quantity to add.",cancel)
+            with self.db:
+                p=self.db.execute("SELECT stock FROM products WHERE sku=?",(d["sku"],)).fetchone()
+                if not p or p[0]+int(text)>1000000:return self.tg.send(uid,"SKU missing or total stock limit exceeded.",cancel)
+                self.db.execute("UPDATE products SET stock=stock+? WHERE sku=?",(int(text),d["sku"]))
+                self.db.execute("DELETE FROM state WHERE key=?",(f"admin:{uid}",))
+            return self.tg.send(uid,f"Restocked {d['sku']}. Available: {p[0]+int(text)}",[[button("Manage stock","admin:menu"),button("Shop","home")]])
+        elif step=="name":
+            if not text or len(text)>100:return self.tg.send(uid,"Enter a product name (1–100 characters).",cancel)
+            d.update(name=text,step="sku");prompt="Enter the SKU code."
+        elif step=="sku":
+            if not text or len(text)>64 or self.db.execute("SELECT 1 FROM products WHERE lower(sku)=lower(?)",(text,)).fetchone():return self.tg.send(uid,"Enter a unique SKU (1–64 characters).",cancel)
+            d.update(sku=text,step="category");self.save_draft(uid,d)
+            return self.tg.send(uid,"Choose the product category.",[[button(cat,f"admin:cat:{i}")] for i,cat in enumerate(CATEGORIES)]+cancel)
+        elif step=="category":
+            return self.tg.send(uid,"Tap a category.",[[button(cat,f"admin:cat:{i}")] for i,cat in enumerate(CATEGORIES)]+cancel)
+        elif step=="price":
+            try:d["price"]=price_minor(text)
+            except ValueError:return self.tg.send(uid,"Enter a valid price in Myanmar kyat, e.g. 25000.",cancel)
+            d["step"]="stock";prompt="Enter how many units are available."
+        elif step=="stock":
+            if not re.fullmatch(r"\d{1,7}",text) or int(text)>1000000:return self.tg.send(uid,"Enter a whole stock quantity from 0 to 1000000.",cancel)
+            d.update(stock=int(text),step="photo");self.save_draft(uid,d)
+            return self.tg.send(uid,"Send a product photo, or skip.",[[button("Skip photo","admin:skip")]]+cancel)
+        elif step=="photo":
+            if not m.get("photo"):return self.tg.send(uid,"Send a photo or tap Skip photo.",[[button("Skip photo","admin:skip")]]+cancel)
+            try:photo=self.tg.download(m["photo"][-1]["file_id"])
+            except (ValueError,ApiError):return self.tg.send(uid,"Could not download the photo. Try a smaller photo.",cancel)
+            if len(photo)>2_000_000:return self.tg.send(uid,"Photo too large. Send one under 2 MB.",cancel)
+            return self.finish_product(uid,d,photo)
+        else:return self.admin_menu(uid)
+        self.save_draft(uid,d)
+        return self.tg.send(uid,prompt,cancel)
+    def finish_product(self,uid,d,photo=None):
+        if uid!=self.owner or d.get("step")!="photo":return
+        with self.db:
+            if self.db.execute("SELECT 1 FROM products WHERE lower(sku)=lower(?)",(d["sku"],)).fetchone():
+                self.db.execute("DELETE FROM state WHERE key=?",(f"admin:{uid}",))
+                return self.tg.send(uid,"SKU already exists. No product added.",[[button("Manage stock","admin:menu")]])
+            self.db.execute("INSERT INTO products(sku,name,category,price,stock,photo) VALUES(?,?,?,?,?,?)",(d["sku"],d["name"],d["category"],d["price"],d["stock"],photo))
+            self.db.execute("DELETE FROM state WHERE key=?",(f"admin:{uid}",))
+        self.tg.send(uid,f"Product added: {d['name']} · {d['sku']}\nAvailable: {d['stock']}",[[button("Add another product","admin:add"),button("Shop","home")]])
     def menu(self,uid):
-        rows=[[button(c,f"cat:{i}:0") for i,c in enumerate(CATEGORIES) if self.db.execute("SELECT 1 FROM products WHERE category=? AND stock>0",(c,)).fetchone()]]
+        rows=[[button(c,f"cat:{i}:0") for i,c in enumerate(CATEGORIES)]]
         rows=[rows[0][i:i+2] for i in range(0,len(rows[0]),2)] if rows and rows[0] else []
         rows.append([button("🛒 My basket","basket")])
-        self.tg.send(uid,"Welcome to Dui Area! 🖤\nChoose a collection." if len(rows)>1 else "Welcome to Dui Area! 🖤\nOur collection is being updated. Check back soon.",rows)
+        if uid==self.owner: rows.append([button("📦 Manage stock","admin:menu")])
+        self.tg.send(uid,"Welcome to Dui Area! 🖤\nChoose a collection.",rows)
     def show_category(self,uid,idx,page):
         cat=CATEGORIES[idx]; p=self.db.execute("SELECT * FROM products WHERE category=? AND stock>0 ORDER BY name,sku LIMIT 1 OFFSET ?",(cat,page)).fetchone()
         count=self.db.execute("SELECT COUNT(*) FROM products WHERE category=? AND stock>0",(cat,)).fetchone()[0]
@@ -158,6 +232,24 @@ class Shop:
         if not uid or m.get("chat",{}).get("type")!="private" or m["chat"]["id"]!=uid:return
         if q:
             data=q.get("data","");self.tg.request("answerCallbackQuery",{"callback_query_id":q["id"]})
+            if data.startswith("admin:"):
+                if uid!=self.owner:return
+                if data=="admin:menu":return self.admin_menu(uid)
+                if data=="admin:add":
+                    self.save_draft(uid,{"step":"name"})
+                    return self.tg.send(uid,"Enter the product name.",[[button("Cancel","admin:menu")]])
+                if data=="admin:restock":
+                    self.save_draft(uid,{"step":"restock_sku"})
+                    return self.tg.send(uid,"Enter the SKU to restock.",[[button("Cancel","admin:menu")]])
+                if data=="admin:import":
+                    self.save_draft(uid,{"step":"import"})
+                    return self.tg.send(uid,"Attach your exported Dui POS catalog JSON. This replaces the catalog and clears baskets; pending orders must be resolved first.",[[button("Cancel","admin:menu")]])
+                d=self.draft(uid)
+                if d and d["step"]=="category" and re.fullmatch(r"admin:cat:[0-4]",data):
+                    d.update(category=CATEGORIES[int(data[-1])],step="price");self.save_draft(uid,d)
+                    return self.tg.send(uid,"Enter the price in Myanmar kyat, e.g. 25000.",[[button("Cancel","admin:menu")]])
+                if d and d["step"]=="photo" and data=="admin:skip":return self.finish_product(uid,d)
+                return
             if data=="home":return self.menu(uid)
             if data=="basket":return self.basket(uid)
             if data=="review":
@@ -190,11 +282,21 @@ class Shop:
                 return self.basket(uid)
             return
         text=m.get("text","").strip()
+        if text=="/start" or text.startswith("/start "):
+            if uid==self.owner:self.clear_draft(uid)
+            return self.quick_menu(uid)
+        if text=="📦 Manage stock" and uid==self.owner:return self.admin_menu(uid)
+        if text in ("🛍 Shop","/shop","🛒 My basket","/basket","💬 Support","/support","📋 Orders","/orders","/help") and uid==self.owner:self.clear_draft(uid)
+        if text=="🛍 Shop":text="/shop"
+        if text=="🛒 My basket":text="/basket"
+        if text=="💬 Support":text="/support"
+        if text=="📋 Orders":text="/orders"
         if text=="/id":return self.tg.send(uid,f"Your Telegram ID: {uid}")
         if uid==self.owner and m.get("document") and m.get("caption","").strip()=="/import":
             try:n=self.import_catalog(self.tg.download(m["document"]["file_id"]))
             except (ValueError,KeyError,TypeError,ApiError) as e:return self.tg.send(uid,"Catalog import failed. "+str(e)[:120])
             return self.tg.send(uid,f"Imported {n} products. Existing baskets cleared; stock snapshot updated.")
+        if uid==self.owner and self.draft(uid):return self.admin_input(uid,m,text,self.draft(uid))
         if uid==self.owner and text=="/orders":
             rows=self.db.execute("SELECT * FROM orders WHERE status='pending' ORDER BY id LIMIT 8").fetchall()
             for r in rows:
@@ -209,7 +311,7 @@ class Shop:
             try:self.tg.send(customer,f"Your order #{id} has been "+("accepted. Staff will arrange payment and delivery." if cmd=="/accept" else "cancelled. Please contact staff for assistance."))
             except ApiError:pass
             return
-        if text in ("/start","/shop","/help"):return self.menu(uid)
+        if text in ("/shop","/help"):return self.quick_menu(uid)
         if text=="/basket":return self.basket(uid)
         if text=="/support":return self.tg.send(uid,"For order assistance, please contact Dui Area staff directly.")
         if text:return self.tg.send(uid,"Use /shop to browse our collections, or /basket to review your items.",[[button("Shop","home"),button("Basket","basket")]])
