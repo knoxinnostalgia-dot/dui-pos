@@ -455,7 +455,7 @@
       </div>
       </section>
       <section class="view" id="inventoryView" data-view-panel="inventory">
-        <div class="page-intro"><div><h2>Inventory</h2><p>Browse products, update prices, and receive new stock.</p></div><div class="sale-tools"><button class="secondary-btn" id="exportBtn" type="button">↓ Export CSV</button><button class="primary-btn" id="addProductBtn" type="button">＋ Add product</button></div></div>
+        <div class="page-intro"><div><h2>Inventory</h2><p>Browse products, update prices, and receive new stock.</p></div><div class="sale-tools"><button class="secondary-btn" id="exportBtn" type="button">↓ Export CSV</button><button class="secondary-btn" id="telegramExportBtn" type="button">Export Telegram catalog</button><button class="primary-btn" id="addProductBtn" type="button">＋ Add product</button></div></div>
         <section class="panel inventory-panel" id="inventorySection">
           <div class="panel-heading"><div><h2>Product list</h2><div class="heading-note">Prices show Myanmar kyat and converted Chinese yuan</div></div><button class="secondary-btn" id="printAllQrBtn" type="button">Print all QR labels</button></div>
           <div class="filters">
@@ -1328,6 +1328,17 @@
       document.querySelectorAll("[data-close]").forEach((button) => button.addEventListener("click", () => $(`#${button.dataset.close}`).close()));
       $("#emptyState").addEventListener("click", (event) => {
         if (event.target.closest(".empty-add")) openProductDialog(null);
+      });
+      $("#telegramExportBtn").addEventListener("click", () => {
+        const products = state.products.map(({name,sku,category,price,stock,image,shopCategory}) =>
+          ({name,sku,category,price,stock,image,shopCategory}));
+        const blob = new Blob([JSON.stringify({products})],{type:"application/json"});
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href=url; link.download="dui-telegram-catalog.json";
+        document.body.append(link); link.click(); link.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+        showToast("Telegram catalog exported.");
       });
       $("#exportBtn").addEventListener("click", () => {
         const rows = [["SKU", "Product", "Category", "Price MMK", "Price CNY", "Stock"], ...state.products.map((product) => [product.sku, product.name, product.category, product.price, currentRate() ? (product.price / currentRate()).toFixed(2) : "", product.stock])];
